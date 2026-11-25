@@ -1,7 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-
 class Project(models.Model):
     """Model representing a recruitment project."""
 
@@ -32,3 +31,20 @@ class Project(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+class OpenRole(models.Model):
+    """Model representing an open role in a project."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='roles')
+    role_name = models.CharField(_('role name'), max_length=100)
+    slots_available = models.PositiveIntegerField(_('slots available'), default=1)
+    hours_per_week = models.PositiveIntegerField(_('hours per week'), default=10)
+    description = models.TextField(_('description'), blank=True)
+    skills_required = models.CharField(_('skills required'), max_length=500, help_text=_('Comma-separated list of skills'))
+    is_open = models.BooleanField(_('is open'), default=True)
+
+    class Meta:
+        verbose_name = _('open role')
+        verbose_name_plural = _('open roles')
+
+    def __str__(self) -> str:
+        return f"{self.role_name} - {self.project.title}"
