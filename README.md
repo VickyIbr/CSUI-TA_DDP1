@@ -1,7 +1,7 @@
 Panduan instalasi dan cara menjalankan proyek Django ini secara lokal menggunakan virtual environment (`venv`).
 
 ## Prasyarat
-* [Python](https://www.python.org/downloads/) (disarankan versi 3.10 ke atas)
+* [Python](https://www.python.org/downloads/)
 * [Git](https://git-scm.com/)
 
 
@@ -14,7 +14,7 @@ Lakukan langkah ini jika kamu baru pertama kali mengambil proyek
 
 ### 1. Clone Repository
 ```bash
-git clone <url-repository-kamu>
+git clone [<url-repository-kamu>](https://github.com/VickyIbr/CSUI-TA_DDP1)
 cd <nama-folder-proyek>
 python -m venv venv
 venv\Scripts\Activate.ps1
