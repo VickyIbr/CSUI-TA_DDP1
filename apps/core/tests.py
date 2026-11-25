@@ -1,0 +1,93 @@
+import os
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+
+from config.settings import _env_bool, _env_list, _load_dotenv
+
+
+class SettingsEnvHelpersTests(SimpleTestCase):
+    def test_load_dotenv_reads_values_and_preserves_existing_env(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            missing_file = Path(tmp_dir) / 'missing.env'
+            _load_dotenv(missing_file)
+
+            env_file = Path(tmp_dir) / '.env'
+            env_file.write_text(
+                '# comment line\n'
+                '\n'
+                'INVALID_LINE_WITHOUT_EQUALS\n'
+                'NEW_VAR=hello=world\n'
+                'QUOTED_VAR="quoted value"\n'
+                'EXISTING_VAR=from_file\n',
+                encoding='utf-8',
+            )
+
+            with patch.dict(os.environ, {'EXISTING_VAR': 'already_set'}, clear=False):
+                os.environ.pop('NEW_VAR', None)
+                os.environ.pop('QUOTED_VAR', None)
+
+                _load_dotenv(env_file)
+
+                self.assertEqual(os.environ['NEW_VAR'], 'hello=world')
+                self.assertEqual(os.environ['QUOTED_VAR'], 'quoted value')
+                self.assertEqual(os.environ['EXISTING_VAR'], 'already_set')
+
+    def test_env_bool_parses_false_and_true_values(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('TEST_BOOL', None)
+            self.assertTrue(_env_bool('TEST_BOOL', default=True))
+            self.assertFalse(_env_bool('TEST_BOOL', default=False))
+
+        for truthy in ('True', 'true', '1', 'yes', 'on'):
+            with patch.dict(os.environ, {'TEST_BOOL': truthy}, clear=False):
+                self.assertTrue(_env_bool('TEST_BOOL', default=False))
+
+        for falsy in ('False', 'false', '0', 'no', 'off'):
+            with patch.dict(os.environ, {'TEST_BOOL': falsy}, clear=False):
+                self.assertFalse(_env_bool('TEST_BOOL', default=True))
+
+    def test_env_list_trims_whitespace_and_ignores_empty(self):
+        with patch.dict(os.environ, {'TEST_LIST': '127.0.0.1, localhost , , example.com '}, clear=False):
+            self.assertEqual(_env_list('TEST_LIST'), ['127.0.0.1', 'localhost', 'example.com'])
+
+
+class LandingPageTests(TestCase):
+    def test_landing_page_status_and_templates(self):
+        url = reverse('core:landing')
+        self.assertEqual(url, '/')
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'core/landing.html')
+        self.assertTemplateUsed(response, 'base.html')
+        self.assertTemplateUsed(response, 'partials/navbar.html')
+        self.assertTemplateUsed(response, 'partials/footer.html')
+
+    def test_landing_page_includes_modern_monolith_assets_and_csrf(self):
+        response = self.client.get(reverse('core:landing'))
+        html = response.content.decode('utf-8')
+
+        self.assertIn('/static/css/tailwind.css', html)
+        self.assertIn('htmx.org@2.0.4', html)
+        self.assertIn('alpinejs@3.14.9', html)
+        self.assertIn('X-CSRFToken', html)
+        self.assertIn('Space+Grotesk', html)
+        self.assertIn('DM+Sans', html)
+
+    def test_landing_page_brand_sections_and_auth_placeholders(self):
+        response = self.client.get(reverse('core:landing'))
+        html = response.content.decode('utf-8')
+
+        for expected in ('CampuMatch', 'Fasilkom UI', 'Masuk', 'Daftar', '#kategori', '#fitur', '#cara-kerja'):
+            self.assertIn(expected, html)
+
+    def test_landing_page_respects_anti_slop_and_tailwind_scale_guards(self):
+        response = self.client.get(reverse('core:landing'))
+        html = response.content.decode('utf-8')
+
+        for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-['):
+            self.assertNotIn(forbidden, html)

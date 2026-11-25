@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}CampuMatch — Cari Partner & Tim Lomba Fasilkom UI{% endblock %}
+
+{% block content %}
+<section class="border-b border-border bg-card py-14 sm:py-20">
+  <div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-start lg:px-8">
+    <div class="space-y-6 lg:col-span-7">
+      <p class="border-l-2 border-primary pl-3 text-sm font-medium text-primary">
+        Fasilkom UI — Pencarian Tim &amp; Partner
+      </p>
+
+      <h1 class="text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+        Temukan partner tim yang sevisi untuk lomba dan proyek kuliah.
+      </h1>
+
+      <p class="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+        CampuMatch membantu mahasiswa Fasilkom UI menyusun tim untuk GEMASTIK, COMPFEST, proyek mata kuliah, dan riset kampus tanpa harus menebak ketersediaan rekan satu per satu.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-4 pt-2">
+        <button
+          type="button"
+          @click="authModalMode = 'register'; authModalOpen = true"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >Daftar Sekarang</button>
+        <a
+          href="#cara-kerja"
+          class="inline-flex min-h-11 items-center justify-center rounded-md border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >Lihat Cara Kerja</a>
+      </div>
+    </div>
+
+    <aside aria-label="Contoh papan rekrutmen tim" class="lg:col-span-5">
+      <div class="overflow-hidden rounded-lg border border-border bg-background">
+        <div class="flex items-center justify-between border-b border-border bg-muted px-4 py-3">
+          <span class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Contoh Open Recruitment</span>
+          <span class="text-xs font-medium text-accent">Pratinjau</span>
+        </div>
+
+        <div class="divide-y divide-border bg-card">
+          <div class="space-y-3 p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wider text-secondary">Lomba &amp; Hackathon</p>
+                <h2 class="mt-1 font-heading text-lg font-semibold leading-snug text-card-foreground">
+                  Tim GEMASTIK — Pengembangan Perangkat Lunak
+                </h2>
+              </div>
+              <span class="shrink-0 rounded border border-accent/30 bg-muted px-2.5 py-1 text-xs font-medium text-accent">
+                2 Slot Terbuka
+              </span>
+            </div>
+            <p class="text-sm leading-relaxed text-muted-foreground">
+              Mencari Backend Engineer dan UI/UX Designer untuk membangun prototipe layanan publik sebelum seleksi internal.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1 text-xs font-medium text-foreground">
+              <span class="rounded border border-border bg-background px-2.5 py-1">Python</span>
+              <span class="rounded border border-border bg-background px-2.5 py-1">Django</span>
+              <span class="rounded border border-border bg-background px-2.5 py-1">Figma</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-4 p-5">
+            <div>
+              <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">COMPFEST — Data Science</p>
+              <p class="mt-1 font-heading text-base font-semibold text-card-foreground">Dicari: Data Analyst</p>
+              <p class="mt-0.5 text-sm text-muted-foreground">Python, SQL, Visualisasi Data</p>
+            </div>
+            <span class="shrink-0 rounded border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground">
+              1 Slot
+            </span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section id="kategori" class="py-16 sm:py-20" x-data="{ activeCategory: 'lomba' }">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-xl space-y-2">
+        <p class="text-sm font-medium text-secondary">Kategori Kolaborasi</p>
+        <h2 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Satu tempat untuk empat kebutuhan tim di Fasilkom UI
+        </h2>
+      </div>
+      <p class="max-w-md text-sm leading-relaxed text-muted-foreground">
+        Pilih kategori untuk melihat role yang biasa dicari dan contoh kolaborasi antarangkatan.
+      </p>
+    </div>
+
+    <div role="tablist" aria-label="Kategori kolaborasi tim" class="mt-8 flex flex-wrap gap-3">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeCategory === 'lomba'"
+        @click="activeCategory = 'lomba'"
+        :class="activeCategory === 'lomba' ? 'bg-primary text-on-primary border-primary' : 'bg-card text-foreground border-border hover:bg-muted'"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-md border px-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >Lomba &amp; Hackathon</button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeCategory === 'proyek'"
+        @click="activeCategory = 'proyek'"
+        :class="activeCategory === 'proyek' ? 'bg-primary text-on-primary border-primary' : 'bg-card text-foreground border-border hover:bg-muted'"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-md border px-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >Proyek Kuliah</button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeCategory === 'riset'"
+        @click="activeCategory = 'riset'"
+        :class="activeCategory === 'riset' ? 'bg-primary text-on-primary border-primary' : 'bg-card text-foreground border-border hover:bg-muted'"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-md border px-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >Riset &amp; Publikasi</button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeCategory === 'sideproject'"
+        @click="activeCategory = 'sideproject'"
+        :class="activeCategory === 'sideproject' ? 'bg-primary text-on-primary border-primary' : 'bg-card text-foreground border-border hover:bg-muted'"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-md border px-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >Side Project</button>
+    </div>
+
+    <div class="mt-6 rounded-lg border border-border bg-card p-6 sm:p-8">
+      <div role="tabpanel" x-show="activeCategory === 'lomba'" class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div class="space-y-3 lg:col-span-7">
+          <h3 class="text-lg font-semibold text-card-foreground sm:text-xl">Lomba &amp; Hackathon</h3>
+          <p class="text-base leading-relaxed text-muted-foreground">
+            Bentuk tim lintas angkatan untuk kompetisi nasional maupun internasional seperti GEMASTIK, COMPFEST, Arkavidia, dan ICPC dengan pembagian role yang jelas sejak awal.
+          </p>
+        </div>
+        <div class="space-y-3 border-t border-border pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <p class="text-sm font-medium text-foreground">Role yang sering dicari</p>
+          <ul class="space-y-2 text-sm text-muted-foreground">
+            <li>Backend &amp; Frontend Engineer</li>
+            <li>UI/UX Designer &amp; Product Pitch</li>
+            <li>Data Scientist &amp; Competitive Programmer</li>
+          </ul>
+        </div>
+      </div>
+
+      <div role="tabpanel" x-show="activeCategory === 'proyek'" x-cloak class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div class="space-y-3 lg:col-span-7">
+          <h3 class="text-lg font-semibold text-card-foreground sm:text-xl">Proyek Kuliah</h3>
+          <p class="text-base leading-relaxed text-muted-foreground">
+            Cari anggota kelompok untuk tugas akhir atau proyek kolaboratif mata kuliah seperti DDP, PBP, Basis Data, dan RPL berdasarkan kesesuaian jadwal dan minat teknis.
+          </p>
+        </div>
+        <div class="space-y-3 border-t border-border pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <p class="text-sm font-medium text-foreground">Role yang sering dicari</p>
+          <ul class="space-y-2 text-sm text-muted-foreground">
+            <li>Fullstack Developer (Django / React)</li>
+            <li>Database &amp; API Architect</li>
+            <li>QA Tester &amp; Technical Writer</li>
+          </ul>
+        </div>
+      </div>
+
+      <div role="tabpanel" x-show="activeCategory === 'riset'" x-cloak class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div class="space-y-3 lg:col-span-7">
+          <h3 class="text-lg font-semibold text-card-foreground sm:text-xl">Riset &amp; Publikasi</h3>
+          <p class="text-base leading-relaxed text-muted-foreground">
+            Hubungkan diri dengan mahasiswa yang tertarik meneliti topik AI/NLP, keamanan siber, atau rekayasa perangkat lunak untuk PKM, studi independen, maupun penulisan paper.
+          </p>
+        </div>
+        <div class="space-y-3 border-t border-border pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <p class="text-sm font-medium text-foreground">Role yang sering dicari</p>
+          <ul class="space-y-2 text-sm text-muted-foreground">
+            <li>Machine Learning Experimentation</li>
+            <li>Literature Review &amp; Paper Writing</li>
+            <li>Dataset Curator &amp; Benchmarking</li>
+          </ul>
+        </div>
+      </div>
+
+      <div role="tabpanel" x-show="activeCategory === 'sideproject'" x-cloak class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div class="space-y-3 lg:col-span-7">
+          <h3 class="text-lg font-semibold text-card-foreground sm:text-xl">Side Project</h3>
+          <p class="text-base leading-relaxed text-muted-foreground">
+            Bangun proyek open-source, utility kampus, atau produk eksperimental di luar kelas bersama rekan Fasilkom UI yang ingin menambah portofolio nyata.
+          </p>
+        </div>
+        <div class="space-y-3 border-t border-border pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <p class="text-sm font-medium text-foreground">Role yang sering dicari</p>
+          <ul class="space-y-2 text-sm text-muted-foreground">
+            <li>Product Builder &amp; Maintainer</li>
+            <li>Mobile / Web Developer</li>
+            <li>DevOps &amp; Deployment Lead</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="fitur" class="border-y border-border bg-card py-16 sm:py-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-2xl space-y-2">
+      <p class="text-sm font-medium text-secondary">Fitur Utama</p>
+      <h2 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        Dirancang ringkas untuk kebutuhan mencari rekan tim
+      </h2>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 border-t border-l border-border md:grid-cols-2">
+      <article class="space-y-3 border-r border-b border-border bg-card p-6 sm:p-8">
+        <p class="text-sm font-semibold text-accent">01</p>
+        <h3 class="text-lg font-semibold text-card-foreground sm:text-xl">Profil Skill &amp; Portfolio</h3>
+        <p class="text-base leading-relaxed text-muted-foreground">
+          Tampilkan keahlian teknis, bahasa pemrograman, minat kompetisi, serta tautan GitHub atau portofolio agar calon rekan tim langsung melihat kecocokan peran.
+        </p>
+      </article>
+
+      <article class="space-y-3 border-r border-b border-border bg-card p-6 sm:p-8">
+        <p class="text-sm font-semibold text-accent">02</p>
+        <h3 class="text-lg font-semibold text-card-foreground sm:text-xl">Open Recruitment Tim</h3>
+        <p class="text-base leading-relaxed text-muted-foreground">
+          Buat pengumuman kebutuhan anggota lengkap dengan nama kompetisi atau mata kuliah, jumlah slot tersedia, dan tenggat pendaftaran tim.
+        </p>
+      </article>
+
+      <article class="space-y-3 border-r border-b border-border bg-card p-6 sm:p-8">
+        <p class="text-sm font-semibold text-accent">03</p>
+        <h3 class="text-lg font-semibold text-card-foreground sm:text-xl">Filter Role &amp; Minat</h3>
+        <p class="text-base leading-relaxed text-muted-foreground">
+          Telusuri daftar tim atau calon partner berdasarkan kategori kegiatan, role yang dibutuhkan, dan stack teknologi tanpa tenggelam di chat grup.
+        </p>
+      </article>
+
+      <article class="space-y-3 border-r border-b border-border bg-card p-6 sm:p-8">
+        <p class="text-sm font-semibold text-accent">04</p>
+        <h3 class="text-lg font-semibold text-card-foreground sm:text-xl">Khusus Lingkungan Fasilkom UI</h3>
+        <p class="text-base leading-relaxed text-muted-foreground">
+          Terfokus pada ekosistem mahasiswa Fasilkom UI sehingga konteks mata kuliah, lab riset, dan ritme semester tetap selaras antaranggota tim.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="cara-kerja" class="py-16 sm:py-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-2xl space-y-2">
+      <p class="text-sm font-medium text-secondary">Cara Kerja</p>
+      <h2 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        Tiga langkah dari ide menjadi tim siap jalan
+      </h2>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div class="rounded-lg border border-border bg-card p-6">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-muted font-heading text-sm font-semibold text-primary">01</span>
+        <h3 class="mt-4 text-lg font-semibold text-card-foreground">Lengkapi Profil &amp; Skill</h3>
+        <p class="mt-2 text-base leading-relaxed text-muted-foreground">
+          Catat role utama, stack yang dikuasai, dan tipe kolaborasi yang sedang Anda cari semester ini.
+        </p>
+      </div>
+
+      <div class="rounded-lg border border-border bg-card p-6">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-muted font-heading text-sm font-semibold text-primary">02</span>
+        <h3 class="mt-4 text-lg font-semibold text-card-foreground">Posting atau Lamar Tim</h3>
+        <p class="mt-2 text-base leading-relaxed text-muted-foreground">
+          Buka rekrutmen untuk ide tim Anda sendiri, atau ajukan diri ke lowongan role yang sesuai dengan keahlian Anda.
+        </p>
+      </div>
+
+      <div class="rounded-lg border border-border bg-card p-6">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded border border-border bg-muted font-heading text-sm font-semibold text-primary">03</span>
+        <h3 class="mt-4 text-lg font-semibold text-card-foreground">Mulai Kolaborasi</h3>
+        <p class="mt-2 text-base leading-relaxed text-muted-foreground">
+          Setelah slot terpenuhi, lanjutkan koordinasi teknis dan eksekusi lomba atau proyek bersama tim terpilih.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pb-16 sm:pb-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col justify-between gap-6 rounded-lg bg-primary p-8 text-on-primary sm:p-12 md:flex-row md:items-center">
+      <div class="max-w-xl space-y-2">
+        <h2 class="text-2xl font-semibold tracking-tight sm:text-3xl">
+          Siap mencari tim berikutnya di Fasilkom UI?
+        </h2>
+        <p class="text-base leading-relaxed text-on-primary/85">
+          Gunakan tombol Masuk atau Daftar untuk melihat pratinjau alur autentikasi yang akan hadir pada Milestone berikutnya.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          @click="authModalMode = 'register'; authModalOpen = true"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-card px-5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
+        >Daftar Sekarang</button>
+        <button
+          type="button"
+          @click="authModalMode = 'login'; authModalOpen = true"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-on-primary/40 px-5 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
+        >Masuk</button>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

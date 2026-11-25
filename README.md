@@ -1,65 +1,116 @@
-Panduan instalasi dan cara menjalankan proyek Django ini secara lokal menggunakan virtual environment (`venv`).
+# CampuMatch — Fasilkom UI
 
-## Prasyarat
-* [Python](https://www.python.org/downloads/)
-* [Git](https://git-scm.com/)
+Platform pencarian partner dan tim untuk lomba, hackathon, proyek mata kuliah, serta riset mahasiswa Fakultas Ilmu Komputer Universitas Indonesia (Fasilkom UI).
 
+**Arsitektur & Tech Stack:**
+- **Backend:** Django (Modern Monolith)
+- **Styling:** Tailwind CSS via `django-tailwind-cli` (standalone binary, tanpa Node.js/npm)
+- **Interaktivitas:** HTMX & Alpine.js (via CDN)
 
 ---
 
+## Prasyarat
+* [Python](https://www.python.org/downloads/) (disarankan versi 3.10 ke atas)
+* [Git](https://git-scm.com/)
+
+---
 
 ## 1. Inisialisasi Pertama Kali (First-Time Setup)
 
-Lakukan langkah ini jika kamu baru pertama kali mengambil proyek
+Lakukan langkah ini jika kamu baru pertama kali mengambil proyek.
 
-### 1. Clone Repository
+### 1. Clone Repository & Aktifkan Virtual Environment
 ```bash
-git clone [<url-repository-kamu>](https://github.com/VickyIbr/CSUI-TA_DDP1)
-cd <nama-folder-proyek>
+git clone https://github.com/VickyIbr/CSUI-TA_DDP1.git
+cd CSUI-TA_DDP1
 python -m venv venv
-venv\Scripts\Activate.ps1
 ```
-### 2. Menjalankan project
+
+Aktifkan virtual environment:
+- **Windows (PowerShell):**
+  ```powershell
+  venv\Scripts\Activate.ps1
+  ```
+- **macOS / Linux:**
+  ```bash
+  source venv/bin/activate
+  ```
+
+### 2. Install Dependency & Siapkan `.env`
 ```bash
-python manage.py runserver
+pip install -r requirements.txt
 ```
 
-Buka browser dan akses http://127.0.0.1:8000/
+Salin template environment variable menjadi `.env` (sesuaikan bila diperlukan):
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+- **macOS / Linux:**
+  ```bash
+  cp .env.example .env
+  ```
 
+### 3. Migrasi Database & Menjalankan Project
+```bash
+python manage.py migrate
+python manage.py tailwind runserver
+```
+
+> Perintah `tailwind runserver` menjalankan server Django sekaligus Tailwind CSS watcher secara otomatis (mengunduh binary standalone Tailwind CLI saat pertama kali dijalankan). Untuk build CSS satu kali tanpa watcher, jalankan `python manage.py tailwind build`.
+
+Buka browser dan akses `http://127.0.0.1:8000/`.
 
 ---
 
-
 ## 2. Menjalankan Proyek (Jika Sudah Pernah Clone)
 
-Jika sudah pernah melakukan setup di atas sebelumnya dan ingin melanjutkan pengerjaan di lain waktu:
+Jika sudah pernah melakukan setup di atas sebelumnya dan ingin melanjutkan pengerjaan:
 
-### 1. Pull Updated Repository
-```bash
-cd <nama-folder-proyek>
+### 1. Pull Updated Repository & Sync Dependency
+```powershell
 git pull origin main
 venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python manage.py migrate
 ```
-### 2. Menjalankan project
+*(Untuk macOS/Linux gunakan `source venv/bin/activate`.)*
+
+### 2. Menjalankan Project
 ```bash
-python manage.py runserver
+python manage.py tailwind runserver
 ```
 
-Buka browser dan akses http://127.0.0.1:8000/
-
+Buka browser dan akses `http://127.0.0.1:8000/`.
 
 ---
 
+## 3. Menjalankan Test & Menghentikan Server
 
-## 3. Menghentikan Server & Keluar dari Virtual Environment
+Menjalankan automated tests:
+```bash
+python manage.py test
+```
+
+Menghentikan server dengan `Ctrl+C`, lalu keluar dari virtual environment:
 ```bash
 deactivate
 ```
 
 ---
+
+## Struktur Folder Proyek
+```text
+├── config/       # Konfigurasi proyek Django (settings, urls, wsgi/asgi)
+├── apps/         # Django apps modular (saat ini: apps/core)
+├── templates/    # HTML templates terpusat (base.html, partials/, core/)
+├── tailwind/     # Source CSS Tailwind (tailwind/input.css)
+└── static/       # Static assets & hasil compile CSS (static/css/tailwind.css)
+```
+
+---
+
 ### Catatan untuk Developer
-1. Selalu menggunakan venv untuk menjalankan project
-2. Selalu membuat branch baru untuk perubahan serta melakukan PR ke Github
-3. Selalu pull branch saat ingin melakukan perubahan kode
+1. Selalu menggunakan `venv` untuk menjalankan project.
+2. Selalu membuat branch baru untuk perubahan serta melakukan PR ke GitHub.
+3. Selalu pull branch saat ingin melakukan perubahan kode.
