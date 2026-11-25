@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import HttpResponse
+from django import forms
 from .models import Project, OpenRole, ProjectApplication
 
 
@@ -55,6 +56,9 @@ class ProjectDetailView(DetailView):
         return Project.objects.prefetch_related('roles')
 
 
+from django import forms
+
+
 class ProjectCreateView(CreateView):
     """Create a new project with initial open roles."""
     model = Project
@@ -64,6 +68,13 @@ class ProjectCreateView(CreateView):
         'start_date', 'end_date', 'is_creator_leader'
     ]
     success_url = reverse_lazy('projects:list')
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        # Use native HTML5 date picker for date fields
+        form.fields['start_date'].widget = forms.DateInput(attrs={'type': 'date', 'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'})
+        form.fields['end_date'].widget = forms.DateInput(attrs={'type': 'date', 'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'})
+        return form
 
     def form_valid(self, form):
         form.instance.creator = self.request.user if self.request.user.is_authenticated else None
