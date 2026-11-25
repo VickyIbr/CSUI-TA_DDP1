@@ -48,3 +48,40 @@ class OpenRole(models.Model):
 
     def __str__(self) -> str:
         return f"{self.role_name} - {self.project.title}"
+
+class ProjectApplication(models.Model):
+    """Model representing an application to an open role."""
+    class Status(models.TextChoices):
+        PENDING = 'pending', _('Pending')
+        ACCEPTED = 'accepted', _('Accepted')
+        REJECTED = 'rejected', _('Rejected')
+
+    role = models.ForeignKey(OpenRole, on_delete=models.CASCADE, related_name='applications')
+    applicant = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='project_applications'
+    )
+    applicant_name = models.CharField(_('applicant name'), max_length=150)
+    applicant_email = models.EmailField(_('applicant email'))
+    applicant_faculty = models.CharField(_('applicant faculty'), max_length=100, default='Fasilkom UI')
+    cover_letter = models.TextField(_('cover letter'))
+    portfolio_url = models.URLField(_('portfolio URL'), blank=True)
+    resume_url = models.URLField(_('resume URL'), blank=True)
+    status = models.CharField(
+        _('status'),
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    applied_at = models.DateTimeField(_('applied at'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('project application')
+        verbose_name_plural = _('project applications')
+        ordering = ['-applied_at']
+
+    def __str__(self) -> str:
+        return f"{self.applicant_name} -> {self.role.role_name}"
