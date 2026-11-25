@@ -44,7 +44,7 @@ python manage.py migrate
 ```
 ### 2. Menjalankan project
 ```bash
-python manage.py migrate
+python manage.py runserver
 ```
 
 Buka browser dan akses http://127.0.0.1:8000/
