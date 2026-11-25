@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.title }} — CampuMatch Fasilkom UI{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+  <!-- Back link -->
+  <a href="{% url 'projects:list' %}" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
+    ← Kembali ke Papan Rekrutmen
+  </a>
+
+  <!-- Project Header -->
+  <div class="space-y-4 mb-8">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="rounded border border-primary/30 bg-muted px-3 py-1 text-sm font-semibold text-primary">
+        {{ project.get_category_display }}
+      </span>
+      <span class="rounded border border-border bg-background px-3 py-1 text-sm text-muted-foreground">
+        {{ project.status|title }}
+      </span>
+      {% if project.organization %}
+      <span class="text-sm text-muted-foreground">{{ project.organization }}</span>
+      {% endif %}
+    </div>
+
+    <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ project.title }}</h1>
+
+    {% if project.target_output %}
+    <p class="text-lg text-muted-foreground">
+      <span class="font-medium text-foreground">Target Output:</span> {{ project.target_output }}
+    </p>
+    {% endif %}
+  </div>
+
+  <!-- Description -->
+  <section class="mb-8">
+    <h2 class="text-xl font-semibold text-foreground mb-3">Deskripsi Proyek</h2>
+    <div class="prose prose-sm max-w-none text-muted-foreground">{{ project.description|linebreaks }}</div>
+  </section>
+
+  <!-- Open Roles -->
+  <section class="mb-8">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-semibold text-foreground">Role Terbuka</h2>
+      <a href="#" class="text-sm font-medium text-primary hover:underline" id="open-create-role-modal">
+        + Tambah Role
+      </a>
+    </div>
+
+    <div class="space-y-4" id="roles-list">
+      {% for role in project.roles.all %}
+      {% if role.is_open %}
+      <div class="rounded-lg border border-border bg-card p-6" data-role-id="{{ role.id }}">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="flex-1">
+            <div class="flex items-center gap-3 mb-2">
+              <h3 class="text-lg font-semibold text-card-foreground">{{ role.role_name }}</h3>
+              <span class="rounded bg-muted px-2 py-0.5 text-xs text-foreground font-medium">
+                {{ role.slots_available }} Slot
+              </span>
+              <span class="text-xs text-muted-foreground">{{ role.hours_per_week }} jam/minggu</span>
+            </div>
+            <p class="text-sm text-muted-foreground">{{ role.description }}</p>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              {% for skill in role.skills_required|split:"," %}
+              <span class="rounded border border-border bg-background px-2 py-0.5 text-xs text-foreground">{{ skill|trim }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <button
+            type="button"
+            class="shrink-0 rounded-md bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-secondary transition-colors"
+            hx-get="{% url 'projects:apply' project.slug role.id %}"
+            hx-target="#apply-modal"
+            hx-swap="innerHTML"
+            data-modal-trigger>
+            Lamar Role Ini
+          </button>
+        </div>
+      </div>
+      {% endif %}
+      {% empty %}
+      <div class="rounded-lg border border-dashed border-border p-8 text-center">
+        <p class="text-muted-foreground">Belum ada role yang dibuka untuk proyek ini.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Project Meta -->
+  <section class="border-t border-border pt-6">
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+      <dt class="text-muted-foreground">Dibuat pada</dt>
+      <dd class="font-medium">{{ project.created_at|date:"d M Y H:i" }}</dd>
+      <dt class="text-muted-foreground">Terakhir diperbarui</dt>
+      <dd class="font-medium">{{ project.updated_at|date:"d M Y H:i" }}</dd>
+      {% if project.start_date %}
+      <dt class="text-muted-foreground">Tanggal mulai</dt>
+      <dd class="font-medium">{{ project.start_date|date:"d M Y" }}</dd>
+      {% endif %}
+      {% if project.end_date %}
+      <dt class="text-muted-foreground">Tanggal selesai</dt>
+      <dd class="font-medium">{{ project.end_date|date:"d M Y" }}</dd>
+      {% endif %}
+    </dl>
+  </section>
+
+  <!-- Application Modal -->
+  <div id="apply-modal" class="fixed inset-0 z-50 hidden" hx-on:htmx:after-swap="document.getElementById('apply-modal').classList.remove('hidden')">
+    <div class="fixed inset-0 bg-black/50" hx-on:click="document.getElementById('apply-modal').classList.add('hidden'); this.innerHTML=''"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-lg bg-card p-6 shadow-xl">
+        <!-- Modal content loaded via HTMX -->
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+from django.views.generic import ListView, DetailView, CreateView, FormView
+from django.db.models import Q
+from django.urls import reverse_lazy
+from django.shortcuts import get_object_or_404
+from django.contrib import messages
+from .models import Project, OpenRole, ProjectApplication
+
+
+class ProjectListView(ListView):
+    """Display the recruitment board with open projects and roles."""
+    model = Project
+    template_name = 'projects/list.html'
+    context_object_name = 'projects'
+    paginate_by = 12
+
+    def get_queryset(self):
+        queryset = Project.objects.filter(status=Project.Status.OPEN).prefetch_related('roles')
+
+        # Category filter
+        category = self.request.GET.get('category')
+        if category:
+            queryset = queryset.filter(category=category)
+
+        # Search filter
+        search = self.request.GET.get('search')
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search) |
+                Q(description__icontains=search) |
+                Q(organization__icontains=search) |
+                Q(target_output__icontains=search)
+            )
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categories'] = Project.Category.choices
+        context['active_category'] = self.request.GET.get('category', '')
+        context['search_query'] = self.request.GET.get('search', '')
+        return context
+
+
+class ProjectDetailView(DetailView):
+    """Display project detail with open roles."""
+    model = Project
+    template_name = 'projects/detail.html'
+    context_object_name = 'project'
+    slug_url_kwarg = 'slug'
+    slug_field = 'slug'
+
+    def get_queryset(self):
+        return Project.objects.prefetch_related('roles')
+
+
+class ProjectCreateView(CreateView):
+    """Create a new project with initial open roles."""
+    model = Project
+    template_name = 'projects/form.html'
+    fields = [
+        'title', 'category', 'description', 'target_output', 'organization',
+        'start_date', 'end_date', 'is_creator_leader'
+    ]
+    success_url = reverse_lazy('projects:list')
+
+    def form_valid(self, form):
+        form.instance.creator = self.request.user if self.request.user.is_authenticated else None
+        return super().form_valid(form)
+
+
+class ApplyView(FormView):
+    """Handle application submission for an open role via HTMX modal."""
+    template_name = 'projects/_apply_modal.html'
+    success_url = reverse_lazy('projects:list')
+
+    def get_form_class(self):
+        from django import forms
+
+        class ApplyForm(forms.Form):
+            applicant_name = forms.CharField(max_length=150, label='Nama Lengkap')
+            applicant_email = forms.EmailField(label='Email')
+            applicant_faculty = forms.CharField(max_length=100, initial='Fasilkom UI', label='Fakultas')
+            cover_letter = forms.CharField(widget=forms.Textarea(attrs={'rows': 4}), label='Cover Letter / Motivation')
+            portfolio_url = forms.URLField(required=False, label='Portfolio / GitHub URL')
+            resume_url = forms.URLField(required=False, label='CV / Resume URL')
+
+        return ApplyForm
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        role = get_object_or_404(OpenRole, pk=self.kwargs['role_id'], project__slug=self.kwargs['slug'])
+        context['role'] = role
+        context['project'] = role.project
+        return context
+
+    def form_valid(self, form):
+        role = get_object_or_404(OpenRole, pk=self.kwargs['role_id'], project__slug=self.kwargs['slug'])
+
+        if not role.is_open:
+            messages.error(self.request, 'Role ini sudah ditutup.')
+            return self.form_invalid(form)
+
+        application = ProjectApplication.objects.create(
+            role=role,
+            applicant=self.request.user if self.request.user.is_authenticated else None,
+            applicant_name=form.cleaned_data['applicant_name'],
+            applicant_email=form.cleaned_data['applicant_email'],
+            applicant_faculty=form.cleaned_data['applicant_faculty'],
+            cover_letter=form.cleaned_data['cover_letter'],
+            portfolio_url=form.cleaned_data['portfolio_url'],
+            resume_url=form.cleaned_data['resume_url'],
+        )
+
+        messages.success(self.request, 'Lamaran Anda berhasil dikirim!')
+
+        # Return empty response to close modal
+        from django.http import HttpResponse
+        response = HttpResponse('')
+        response['HX-Trigger'] = 'applicationSubmitted'
+        return response
+
+    def form_invalid(self, form):
+        from django.http import HttpResponse
+        return self.render_to_response(self.get_context_data(form=form))

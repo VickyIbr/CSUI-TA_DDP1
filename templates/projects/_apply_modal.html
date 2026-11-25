@@ -1,0 +1,79 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4" id="apply-modal">
+  <div class="fixed inset-0 bg-black/50" hx-on:click="this.closest('#apply-modal').remove()"></div>
+  <div class="relative w-full max-w-md rounded-lg bg-card p-6 shadow-xl">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold text-foreground">Lamar: {{ role.role_name }}</h2>
+      <button type="button" class="text-muted-foreground hover:text-foreground" onclick="this.closest('#apply-modal').remove()">✕</button>
+    </div>
+
+    <p class="text-sm text-muted-foreground mb-4">Proyek: {{ project.title }}</p>
+
+    <form hx-post="{% url 'projects:apply' project.slug role.id %}" hx-target="#apply-modal" hx-swap="innerHTML" class="space-y-4">
+      {% csrf_token %}
+
+      <div>
+        <label for="{{ form.applicant_name.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">{{ form.applicant_name.label }}</label>
+        {{ form.applicant_name }}
+        {% if form.applicant_name.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.applicant_name.errors }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.applicant_email.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">{{ form.applicant_email.label }}</label>
+        {{ form.applicant_email }}
+        {% if form.applicant_email.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.applicant_email.errors }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.applicant_faculty.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">{{ form.applicant_faculty.label }}</label>
+        {{ form.applicant_faculty }}
+        {% if form.applicant_faculty.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.applicant_faculty.errors }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.cover_letter.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">{{ form.cover_letter.label }}</label>
+        {{ form.cover_letter }}
+        {% if form.cover_letter.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.cover_letter.errors }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.portfolio_url.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">{{ form.portfolio_url.label }}</label>
+        {{ form.portfolio_url }}
+        {% if form.portfolio_url.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.portfolio_url.errors }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.resume_url.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">{{ form.resume_url.label }}</label>
+        {{ form.resume_url }}
+        {% if form.resume_url.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.resume_url.errors }}</p>
+        {% endif %}
+      </div>
+
+      <div class="flex gap-3 pt-4">
+        <button type="submit" class="flex-1 rounded-md bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-secondary transition-colors">
+          Kirim Lamaran
+        </button>
+        <button type="button" class="flex-1 rounded-md border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted" onclick="this.closest('#apply-modal').remove()">
+          Batal
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.body.addEventListener('applicationSubmitted', function() {
+  const modal = document.getElementById('apply-modal');
+  if (modal) modal.remove();
+});
+</script>
