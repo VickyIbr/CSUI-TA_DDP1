@@ -1,8 +1,10 @@
-from django.views.generic import ListView, DetailView, CreateView, FormView
+from django.views.generic import ListView, DetailView, CreateView, FormView, TemplateView
 from django.db.models import Q
 from django.urls import reverse_lazy
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.http import HttpResponse
 from .models import Project, OpenRole, ProjectApplication
 
 
@@ -114,11 +116,56 @@ class ApplyView(FormView):
         messages.success(self.request, 'Lamaran Anda berhasil dikirim!')
 
         # Return empty response to close modal
-        from django.http import HttpResponse
         response = HttpResponse('')
         response['HX-Trigger'] = 'applicationSubmitted'
         return response
 
     def form_invalid(self, form):
-        from django.http import HttpResponse
         return self.render_to_response(self.get_context_data(form=form))
+
+
+class ProjectManagementView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
+    """Management dashboard for project creator to review applications and manage status."""
+    model = Project
+    template_name = 'projects/manage.html'
+    context_object_name = 'project'
+    slug_url_kwarg = 'slug'
+    slug_field = 'slug'
+
+    def test_func(self):
+        project = self.get_object()
+        return project.creator == self.request.user or self.request.user.is_superuser
+
+    def get_queryset(self):
+        return Project.objects.prefetch_related('roles__applications')
+
+    def post(self, request, *args, **kwargs):
+        project = self.get_object()
+        action = request.POST.get('action')
+
+        if action == 'accept_application':
+            application = get_object_or_404(ProjectApplication, pk=request.POST.get('application_id'), role__project=project)
+            application.status = ProjectApplication.Status.ACCEPTED
+            application.save()
+            messages.success(request, 'Lamaran diterima!')
+
+        elif action == 'reject_application':
+            application = get_object_or_404(ProjectApplication, pk=request.POST.get('application_id'), role__project=project)
+            application.status = ProjectApplication.Status.REJECTED
+            application.save()
+            messages.success(request, 'Lamaran ditolak.')
+
+        elif action == 'toggle_role':
+            role = get_object_or_404(OpenRole, pk=request.POST.get('role_id'), project=project)
+            role.is_open = not role.is_open
+            role.save()
+            messages.success(request, f'Role {"dibuka" if role.is_open else "ditutup"}.')
+
+        elif action == 'update_status':
+            new_status = request.POST.get('status')
+            if new_status in Project.Status.values:
+                project.status = new_status
+                project.save()
+                messages.success(request, 'Status proyek diperbarui.')
+
+        return redirect('projects:manage', slug=project.slug)

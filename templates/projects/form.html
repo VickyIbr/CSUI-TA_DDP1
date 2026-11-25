@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load projects_extras %}
+
+{% block title %}Buat Proyek Baru — CampuMatch Fasilkom UI{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+  <!-- Back link -->
+  <a href="{% url 'projects:list' %}" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
+    ← Kembali ke Papan Rekrutmen
+  </a>
+
+  <div class="space-y-2 mb-8">
+    <h1 class="text-3xl font-bold tracking-tight text-foreground">Buat Proyek Baru</h1>
+    <p class="text-muted-foreground">Isi formulir di bawah ini untuk memulai rekrutmen tim Anda.</p>
+  </div>
+
+  <form method="post" class="space-y-6" novalidate>
+    {% csrf_token %}
+
+    <!-- Title -->
+    <div>
+      <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Judul Proyek <span class="text-destructive">*</span></label>
+      {{ form.title }}
+      {% if form.title.errors %}
+      <p class="text-sm text-destructive mt-1">{{ form.title.errors }}</p>
+      {% endif %}
+    </div>
+
+    <!-- Category -->
+    <div>
+      <label for="{{ form.category.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Kategori <span class="text-destructive">*</span></label>
+      {{ form.category }}
+      {% if form.category.errors %}
+      <p class="text-sm text-destructive mt-1">{{ form.category.errors }}</p>
+      {% endif %}
+    </div>
+
+    <!-- Description -->
+    <div>
+      <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Deskripsi Proyek</label>
+      {{ form.description }}
+      {% if form.description.errors %}
+      <p class="text-sm text-destructive mt-1">{{ form.description.errors }}</p>
+      {% endif %}
+      <p class="text-xs text-muted-foreground mt-1">Jelaskan proyek, latar belakang, dan apa yang ingin dicapai.</p>
+    </div>
+
+    <!-- Target Output -->
+    <div>
+      <label for="{{ form.target_output.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Target Output</label>
+      {{ form.target_output }}
+      {% if form.target_output.errors %}
+      <p class="text-sm text-destructive mt-1">{{ form.target_output.errors }}</p>
+      {% endif %}
+      <p class="text-xs text-muted-foreground mt-1">Contoh: "Juara 1 GEMASTIK", "MVP Aplikasi Web", "Publikasi Paper di Konferensi"</p>
+    </div>
+
+    <!-- Organization -->
+    <div>
+      <label for="{{ form.organization.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Organisasi / Tim (opsional)</label>
+      {{ form.organization }}
+      {% if form.organization.errors %}
+      <p class="text-sm text-destructive mt-1">{{ form.organization.errors }}</p>
+      {% endif %}
+      <p class="text-xs text-muted-foreground mt-1">Nama organisasi, lab riset, atau nama tim jika sudah ada.</p>
+    </div>
+
+    <!-- Dates -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="{{ form.start_date.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Tanggal Mulai (opsional)</label>
+        {{ form.start_date }}
+        {% if form.start_date.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.start_date.errors }}</p>
+        {% endif %}
+      </div>
+      <div>
+        <label for="{{ form.end_date.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Tanggal Selesai / Deadline (opsional)</label>
+        {{ form.end_date }}
+        {% if form.end_date.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.end_date.errors }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Is Creator Leader -->
+    <div class="flex items-center gap-3">
+      {{ form.is_creator_leader }}
+      <label for="{{ form.is_creator_leader.id_for_label }}" class="text-sm text-foreground">
+        Saya akan menjadi Team Leader proyek ini
+      </label>
+      {% if form.is_creator_leader.errors %}
+      <p class="text-sm text-destructive mt-1">{{ form.is_creator_leader.errors }}</p>
+      {% endif %}
+    </div>
+
+    <!-- Actions -->
+    <div class="flex gap-3 pt-4 border-t border-border">
+      <button type="submit" class="flex-1 rounded-md bg-primary px-6 py-3 text-sm font-medium text-on-primary hover:bg-secondary transition-colors">
+        Buat Proyek
+      </button>
+      <a href="{% url 'projects:list' %}" class="flex-1 rounded-md border border-border bg-card px-6 py-3 text-center text-sm font-medium text-foreground hover:bg-muted transition-colors">
+        Batal
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

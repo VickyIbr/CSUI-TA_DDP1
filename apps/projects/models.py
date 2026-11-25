@@ -1,8 +1,16 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from django.utils.text import slugify
+
 
 class Project(models.Model):
     """Model representing a recruitment project."""
+
+    class Category(models.TextChoices):
+        LOMBA = 'lomba', _('Lomba & Hackathon')
+        PROYEK = 'proyek', _('Proyek Kuliah')
+        RISET = 'riset', _('Riset & Publikasi')
+        SIDEPROJECT = 'sideproject', _('Side Project / Startup')
 
     class Status(models.TextChoices):
         DRAFT = 'draft', _('Draft')
@@ -11,7 +19,15 @@ class Project(models.Model):
         ARCHIVED = 'archived', _('Archived')
 
     title = models.CharField(_('title'), max_length=200)
+    slug = models.SlugField(_('slug'), max_length=220, unique=True, blank=True)
+    category = models.CharField(
+        _('category'),
+        max_length=20,
+        choices=Category.choices,
+        default=Category.PROYEK,
+    )
     description = models.TextField(_('description'), blank=True)
+    target_output = models.TextField(_('target output'), blank=True, help_text=_('e.g., "Juara 1 Gemastik", "MVP Aplikasi Web"'))
     organization = models.CharField(_('organization'), max_length=200, blank=True)
     status = models.CharField(
         _('status'),
@@ -21,6 +37,14 @@ class Project(models.Model):
     )
     start_date = models.DateField(_('start date'), null=True, blank=True)
     end_date = models.DateField(_('end date'), null=True, blank=True)
+    creator = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_projects'
+    )
+    is_creator_leader = models.BooleanField(_('is creator leader'), default=True)
     created_at = models.DateTimeField(_('created at'), auto_now_add=True)
     updated_at = models.DateTimeField(_('updated at'), auto_now=True)
 
@@ -31,6 +55,18 @@ class Project(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.title)
+            slug = base_slug
+            counter = 1
+            while Project.objects.filter(slug=slug).exists():
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
 
 class OpenRole(models.Model):
     """Model representing an open role in a project."""
@@ -48,6 +84,7 @@ class OpenRole(models.Model):
 
     def __str__(self) -> str:
         return f"{self.role_name} - {self.project.title}"
+
 
 class ProjectApplication(models.Model):
     """Model representing an application to an open role."""

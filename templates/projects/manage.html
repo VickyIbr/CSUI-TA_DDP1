@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load projects_extras %}
+
+{% block title %}Kelola: {{ project.title }} — CampuMatch Fasilkom UI{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+  <!-- Back link -->
+  <a href="{% url 'projects:detail' project.slug %}" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
+    ← Kembali ke Detail Proyek
+  </a>
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ project.title }}</h1>
+      <p class="text-muted-foreground mt-1">Dashboard Manajemen Proyek</p>
+    </div>
+    <div class="flex gap-2">
+      <form method="post" class="inline">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_status">
+        <select name="status" class="rounded-md border border-border bg-card px-3 py-1.5 text-sm" hx-post="{% url 'projects:manage' project.slug %}" hx-trigger="change" hx-target="body">
+          {% for code, label in project.Status.choices %}
+          <option value="{{ code }}" {% if project.status == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+
+  <!-- Status Badge -->
+  <div class="flex items-center gap-3 mb-8">
+    <span class="rounded-full border px-3 py-1 text-sm font-medium
+      {% if project.status == 'open' %}border-primary/30 bg-primary/10 text-primary
+      {% elif project.status == 'draft' %}border-muted-foreground/30 bg-muted text-muted-foreground
+      {% elif project.status == 'closed' %}border-destructive/30 bg-destructive/10 text-destructive
+      {% else %}border-border bg-muted text-muted-foreground{% endif %}">
+      {{ project.get_status_display }}
+    </span>
+    <span class="text-sm text-muted-foreground">Dibuat: {{ project.created_at|date:"d M Y" }}</span>
+  </div>
+
+  <!-- Applications by Role -->
+  {% for role in project.roles.all %}
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="text-xl font-semibold text-foreground">{{ role.role_name }}</h2>
+        <p class="text-sm text-muted-foreground">{{ role.slots_available }} slot · {{ role.hours_per_week }} jam/minggu</p>
+      </div>
+      <form method="post" class="inline">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="toggle_role">
+        <input type="hidden" name="role_id" value="{{ role.id }}">
+        <button type="submit" class="rounded-md border px-3 py-1.5 text-sm font-medium transition-colors
+          {% if role.is_open %}bg-green-100 border-green-300 text-green-800 hover:bg-green-200{% else %}bg-muted border-border text-muted-foreground hover:bg-muted/80{% endif %}">
+          {% if role.is_open %}Tutup Role{% else %}Buka Role{% endif %}
+        </button>
+      </form>
+    </div>
+
+    <div class="space-y-3">
+      {% for application in role.applications.all %}
+      <div class="rounded-lg border border-border bg-card p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="flex-1">
+            <div class="flex items-center gap-3 mb-2">
+              <h3 class="font-medium text-card-foreground">{{ application.applicant_name }}</h3>
+              <span class="rounded-full border px-2.5 py-0.5 text-xs font-medium
+                {% if application.status == 'pending' %}border-yellow-300 bg-yellow-50 text-yellow-800
+                {% elif application.status == 'accepted' %}border-green-300 bg-green-50 text-green-800
+                {% else %}border-destructive/30 bg-destructive/10 text-destructive{% endif %}">
+                {{ application.get_status_display }}
+              </span>
+              <span class="text-xs text-muted-foreground">{{ application.applied_at|date:"d M Y H:i" }}</span>
+            </div>
+            <p class="text-sm text-muted-foreground">{{ application.applicant_email }} · {{ application.applicant_faculty }}</p>
+            <p class="text-sm mt-2 text-card-foreground">{{ application.cover_letter|truncatewords:30 }}</p>
+            {% if application.portfolio_url or application.resume_url %}
+            <div class="mt-2 flex gap-3 text-sm">
+              {% if application.portfolio_url %}
+              <a href="{{ application.portfolio_url }}" target="_blank" class="text-primary hover:underline">Portfolio</a>
+              {% endif %}
+              {% if application.resume_url %}
+              <a href="{{ application.resume_url }}" target="_blank" class="text-primary hover:underline">CV</a>
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+            {% if application.status == 'pending' %}
+            <form method="post" class="inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="accept_application">
+              <input type="hidden" name="application_id" value="{{ application.id }}">
+              <button type="submit" class="rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 transition-colors">
+                Terima
+              </button>
+            </form>
+            <form method="post" class="inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reject_application">
+              <input type="hidden" name="application_id" value="{{ application.id }}">
+              <button type="submit" class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/20 transition-colors">
+                Tolak
+              </button>
+            </form>
+            {% else %}
+            <span class="text-sm text-muted-foreground self-center">Tindakan selesai</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="rounded-lg border border-dashed border-border p-8 text-center">
+        <p class="text-muted-foreground">Belum ada lamaran untuk role ini.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
