@@ -7,7 +7,8 @@ class Project(models.Model):
     """Model representing a recruitment project."""
 
     class Category(models.TextChoices):
-        LOMBA = 'lomba', _('Lomba & Hackathon')
+        LOMBA = 'lomba', _('Lomba')
+        HACKATHON = 'hackathon', _('Hackathon')
         PROYEK = 'proyek', _('Proyek Kuliah')
         RISET = 'riset', _('Riset & Publikasi')
         SIDEPROJECT = 'sideproject', _('Side Project / Startup')
