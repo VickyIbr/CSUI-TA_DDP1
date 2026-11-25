@@ -4,7 +4,9 @@ Panduan instalasi dan cara menjalankan proyek Django ini secara lokal menggunaka
 * [Python](https://www.python.org/downloads/) (disarankan versi 3.10 ke atas)
 * [Git](https://git-scm.com/)
 
+
 ---
+
 
 ## 1. Inisialisasi Pertama Kali (First-Time Setup)
 
@@ -21,9 +23,12 @@ venv\Scripts\Activate.ps1
 ```bash
 python manage.py runserver
 ```
+
 Buka browser dan akses http://127.0.0.1:8000/
+
+
 ---
----
+
 
 ## 2. Menjalankan Proyek (Jika Sudah Pernah Clone)
 
@@ -41,8 +46,13 @@ python manage.py migrate
 ```bash
 python manage.py migrate
 ```
+
 Buka browser dan akses http://127.0.0.1:8000/
+
+
 ---
+
+
 ## 3. Menghentikan Server & Keluar dari Virtual Environment
 ```bash
 deactivate
