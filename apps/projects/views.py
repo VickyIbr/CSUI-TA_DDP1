@@ -6,7 +6,53 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import HttpResponse
 from django import forms
+from django.forms import formset_factory
 from .models import Project, OpenRole, ProjectApplication
+
+
+class OpenRoleForm(forms.Form):
+    """Form for a single open role in project creation."""
+    role_name = forms.CharField(
+        max_length=100,
+        label='Nama Role',
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Contoh: Backend Developer, UI/UX Designer, Public Speaker, Content Creator, Treasurer',
+            'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'
+        })
+    )
+    slots_available = forms.IntegerField(
+        min_value=1,
+        initial=1,
+        label='Jumlah Slot',
+        widget=forms.NumberInput(attrs={
+            'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'
+        })
+    )
+    hours_per_week = forms.IntegerField(
+        min_value=1,
+        initial=10,
+        label='Jam per Minggu',
+        widget=forms.NumberInput(attrs={
+            'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'
+        })
+    )
+    description = forms.CharField(
+        required=False,
+        label='Deskripsi Role',
+        widget=forms.Textarea(attrs={
+            'rows': 2,
+            'placeholder': 'Tanggung jawab dan deskripsi role ini',
+            'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'
+        })
+    )
+    skills_required = forms.CharField(
+        label='Skill yang Dibutuhkan',
+        help_text='Pisahkan dengan koma (contoh: Python, Django, PostgreSQL)',
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Python, Django, PostgreSQL, Docker',
+            'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'
+        })
+    )
 
 
 class ProjectListView(ListView):
@@ -76,9 +122,39 @@ class ProjectCreateView(CreateView):
         form.fields['end_date'].widget = forms.DateInput(attrs={'type': 'date', 'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'})
         return form
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        OpenRoleFormSet = formset_factory(OpenRoleForm, extra=1, min_num=0, validate_min=False)
+        if self.request.POST:
+            context['role_formset'] = OpenRoleFormSet(self.request.POST, prefix='roles')
+        else:
+            context['role_formset'] = OpenRoleFormSet(prefix='roles')
+        return context
+
     def form_valid(self, form):
         form.instance.creator = self.request.user if self.request.user.is_authenticated else None
-        return super().form_valid(form)
+        context = self.get_context_data()
+        role_formset = context['role_formset']
+
+        if role_formset.is_valid():
+            self.object = form.save()
+            # Create open roles from formset
+            for role_form in role_formset:
+                if role_form.cleaned_data and not role_form.cleaned_data.get('DELETE', False):
+                    role_data = role_form.cleaned_data
+                    if role_data.get('role_name'):  # Only create if role_name is provided
+                        OpenRole.objects.create(
+                            project=self.object,
+                            role_name=role_data['role_name'],
+                            slots_available=role_data['slots_available'],
+                            hours_per_week=role_data['hours_per_week'],
+                            description=role_data['description'],
+                            skills_required=role_data['skills_required'],
+                            is_open=True,
+                        )
+            return redirect(self.get_success_url())
+        else:
+            return self.form_invalid(form)
 
 
 class ApplyView(FormView):
