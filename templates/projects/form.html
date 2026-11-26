@@ -146,7 +146,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
                   <label :for="'id_roles-' + index + '-role_name'" class="block text-sm font-medium text-foreground mb-1">Nama Role <span class="text-destructive">*</span></label>
-                  <input type="text" :name="'roles-' + index + '-role_name'" :id="'id_roles-' + index + '-role_name'" placeholder="Contoh: Backend Developer, UI/UX Designer" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" maxlength="100" x-model="roleName" @input="updateSummary()">
+                  <input type="text" :name="'roles-' + index + '-role_name'" :id="'id_roles-' + index + '-role_name'" placeholder="Contoh: Backend Developer, UI/UX Designer, Public Speaker, Content Creator, Treasurer" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" maxlength="100" x-model="roleName" @input="updateSummary()">
                   <span class="text-sm text-destructive" x-show="errors.role_name" x-text="errors.role_name"></span>
                 </div>
 
@@ -270,7 +270,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div class="sm:col-span-2">
                         <label :for="'id_roles-' + index + '-role_name'" class="block text-sm font-medium text-foreground mb-1">Nama Role <span class="text-destructive">*</span></label>
-                        <input type="text" :name="'roles-' + index + '-role_name'" :id="'id_roles-' + index + '-role_name'" placeholder="Contoh: Backend Developer, UI/UX Designer" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" maxlength="100" x-model="roleName" @input="updateSummary()">
+                        <input type="text" :name="'roles-' + index + '-role_name'" :id="'id_roles-' + index + '-role_name'" placeholder="Contoh: Backend Developer, UI/UX Designer, Public Speaker, Content Creator, Treasurer" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" maxlength="100" x-model="roleName" @input="updateSummary()">
                         <span class="text-sm text-destructive" x-show="errors.role_name" x-text="errors.role_name"></span>
                       </div>
 
@@ -295,8 +295,8 @@
 
                     <div>
                       <label :for="'id_roles-' + index + '-skills_required'" class="block text-sm font-medium text-foreground mb-1">Skill yang Dibutuhkan <span class="text-destructive">*</span></label>
-                      <input type="text" :name="'roles-' + index + '-skills_required'" :id="'id_roles-' + index + '-skills_required'" placeholder="Python, Django, PostgreSQL, Docker" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" x-model="skillsRequired" @input="updateSummary()">
-                      <p class="text-xs text-muted-foreground mt-1">Pisahkan dengan koma. Contoh: Python, Django, PostgreSQL, Docker</p>
+                      <input type="text" :name="'roles-' + index + '-skills_required'" :id="'id_roles-' + index + '-skills_required'" placeholder="Python, Public Speaking, Pitching, Content Writing, Finance, Docker" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" x-model="skillsRequired" @input="updateSummary()">
+                      <p class="text-xs text-muted-foreground mt-1">Pisahkan dengan koma. Contoh: Python, Public Speaking, Pitching, Content Writing, Finance, Docker</p>
                       <span class="text-sm text-destructive" x-show="errors.skills_required" x-text="errors.skills_required"></span>
                     </div>
 
