@@ -45,6 +45,27 @@
   display: none !important;
 }
 
+@layer components {
+  input[type="text"],
+  input[type="email"],
+  input[type="url"],
+  input[type="date"],
+  input[type="number"],
+  input[type="password"],
+  textarea,
+  select {
+    @apply w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200;
+  }
+
+  input[type="checkbox"] {
+    @apply h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2;
+  }
+
+  label {
+    @apply block text-sm font-medium text-foreground mb-1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

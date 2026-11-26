@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "django-tailwind",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["manage.py", "tailwind", "runserver", "0.0.0.0:8001"],
+      "port": 8001,
+      "autoPort": false
+    }
+  ]
+}

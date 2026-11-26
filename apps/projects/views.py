@@ -47,9 +47,9 @@ class OpenRoleForm(forms.Form):
     )
     skills_required = forms.CharField(
         label='Skill yang Dibutuhkan',
-        help_text='Pisahkan dengan koma (contoh: Python, Django, PostgreSQL)',
+        help_text='Pisahkan dengan koma (contoh: Python, Public Speaking, Pitching, Content Writing, Finance)',
         widget=forms.TextInput(attrs={
-            'placeholder': 'Python, Django, PostgreSQL, Docker',
+            'placeholder': 'Python, Public Speaking, Pitching, Content Writing, Finance, Docker',
             'class': 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200'
         })
     )

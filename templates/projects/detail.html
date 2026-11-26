@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load projects_extras %}
 
 {% block title %}{{ project.title }} — CampuMatch Fasilkom UI{% endblock %}
 
@@ -89,18 +90,26 @@
 
   <!-- Project Meta -->
   <section class="border-t border-border pt-6">
-    <dl class="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-      <dt class="text-muted-foreground">Dibuat pada</dt>
-      <dd class="font-medium">{{ project.created_at|date:"d M Y H:i" }}</dd>
-      <dt class="text-muted-foreground">Terakhir diperbarui</dt>
-      <dd class="font-medium">{{ project.updated_at|date:"d M Y H:i" }}</dd>
+    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+      <div class="flex justify-between sm:block">
+        <dt class="text-muted-foreground">Dibuat pada</dt>
+        <dd class="font-medium sm:mt-0.5">{{ project.created_at|date:"d M Y H:i" }}</dd>
+      </div>
+      <div class="flex justify-between sm:block">
+        <dt class="text-muted-foreground">Terakhir diperbarui</dt>
+        <dd class="font-medium sm:mt-0.5">{{ project.updated_at|date:"d M Y H:i" }}</dd>
+      </div>
       {% if project.start_date %}
-      <dt class="text-muted-foreground">Tanggal mulai</dt>
-      <dd class="font-medium">{{ project.start_date|date:"d M Y" }}</dd>
+      <div class="flex justify-between sm:block">
+        <dt class="text-muted-foreground">Tanggal mulai</dt>
+        <dd class="font-medium sm:mt-0.5">{{ project.start_date|date:"d M Y" }}</dd>
+      </div>
       {% endif %}
       {% if project.end_date %}
-      <dt class="text-muted-foreground">Tanggal selesai</dt>
-      <dd class="font-medium">{{ project.end_date|date:"d M Y" }}</dd>
+      <div class="flex justify-between sm:block">
+        <dt class="text-muted-foreground">Tanggal selesai</dt>
+        <dd class="font-medium sm:mt-0.5">{{ project.end_date|date:"d M Y" }}</dd>
+      </div>
       {% endif %}
     </dl>
   </section>

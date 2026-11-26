@@ -4,7 +4,7 @@
 {% block title %}Buat Proyek Baru — CampuMatch Fasilkom UI{% endblock %}
 
 {% block content %}
-<div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
   <!-- Back link -->
   <a href="{% url 'projects:list' %}" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
     ← Kembali ke Papan Rekrutmen
@@ -18,52 +18,53 @@
   <form method="post" class="space-y-6" novalidate>
     {% csrf_token %}
 
-    <!-- Title -->
-    <div>
-      <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Judul Proyek <span class="text-destructive">*</span></label>
-      {{ form.title }}
-      {% if form.title.errors %}
-      <p class="text-sm text-destructive mt-1">{{ form.title.errors }}</p>
-      {% endif %}
+    <!-- Judul + Kategori + Organisasi (3 columns on desktop, stacked on mobile) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div>
+        <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Judul Proyek <span class="text-destructive">*</span></label>
+        {{ form.title }}
+        {% if form.title.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.title.errors }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.category.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Kategori <span class="text-destructive">*</span></label>
+        {{ form.category }}
+        {% if form.category.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.category.errors }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="{{ form.organization.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Organisasi / Tim (opsional)</label>
+        {{ form.organization }}
+        {% if form.organization.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.organization.errors }}</p>
+        {% endif %}
+        <p class="text-xs text-muted-foreground mt-1">Nama organisasi, lab riset, atau nama tim jika sudah ada.</p>
+      </div>
     </div>
 
-    <!-- Category -->
-    <div>
-      <label for "{{ form.category.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Kategori <span class="text-destructive">*</span></label>
-      {{ form.category }}
-      {% if form.category.errors %}
-      <p class="text-sm text-destructive mt-1">{{ form.category.errors }}</p>
-      {% endif %}
-    </div>
+    <!-- Deskripsi + Target Output (side by side on desktop, stacked on mobile) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Deskripsi Proyek</label>
+        {{ form.description }}
+        {% if form.description.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.description.errors }}</p>
+        {% endif %}
+        <p class="text-xs text-muted-foreground mt-1">Jelaskan proyek, latar belakang, dan apa yang ingin dicapai.</p>
+      </div>
 
-    <!-- Description -->
-    <div>
-      <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Deskripsi Proyek</label>
-      {{ form.description }}
-      {% if form.description.errors %}
-      <p class="text-sm text-destructive mt-1">{{ form.description.errors }}</p>
-      {% endif %}
-      <p class="text-xs text-muted-foreground mt-1">Jelaskan proyek, latar belakang, dan apa yang ingin dicapai.</p>
-    </div>
-
-    <!-- Target Output -->
-    <div>
-      <label for="{{ form.target_output.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Target Output</label>
-      {{ form.target_output }}
-      {% if form.target_output.errors %}
-      <p class="text-sm text-destructive mt-1">{{ form.target_output.errors }}</p>
-      {% endif %}
-      <p class="text-xs text-muted-foreground mt-1">Contoh: "Juara 1 GEMASTIK", "MVP Aplikasi Web", "Publikasi Paper di Konferensi"</p>
-    </div>
-
-    <!-- Organization -->
-    <div>
-      <label for="{{ form.organization.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Organisasi / Tim (opsional)</label>
-      {{ form.organization }}
-      {% if form.organization.errors %}
-      <p class="text-sm text-destructive mt-1">{{ form.organization.errors }}</p>
-      {% endif %}
-      <p class="text-xs text-muted-foreground mt-1">Nama organisasi, lab riset, atau nama tim jika sudah ada.</p>
+      <div>
+        <label for="{{ form.target_output.id_for_label }}" class="block text-sm font-medium text-foreground mb-1">Target Output</label>
+        {{ form.target_output }}
+        {% if form.target_output.errors %}
+        <p class="text-sm text-destructive mt-1">{{ form.target_output.errors }}</p>
+        {% endif %}
+        <p class="text-xs text-muted-foreground mt-1">Contoh: "Juara 1 GEMASTIK", "MVP Aplikasi Web", "Publikasi Paper di Konferensi"</p>
+      </div>
     </div>
 
     <!-- Dates -->
@@ -125,7 +126,7 @@
                   </div>
                 </div>
                 <svg class="h-5 w-5 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 9l7 7 7-7" />
                 </svg>
               </div>
             </div>
@@ -143,8 +144,8 @@
               </div>
             </div>
             <div class="p-4 space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="sm:col-span-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="sm:col-span-2 lg:col-span-3">
                   <label :for="'id_roles-' + index + '-role_name'" class="block text-sm font-medium text-foreground mb-1">Nama Role <span class="text-destructive">*</span></label>
                   <input type="text" :name="'roles-' + index + '-role_name'" :id="'id_roles-' + index + '-role_name'" placeholder="Contoh: Backend Developer, UI/UX Designer, Public Speaker, Content Creator, Treasurer" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" maxlength="100" x-model="roleName" @input="updateSummary()">
                   <span class="text-sm text-destructive" x-show="errors.role_name" x-text="errors.role_name"></span>
@@ -163,16 +164,16 @@
                 </div>
               </div>
 
-              <div>
+              <div class="sm:col-span-2 lg:col-span-3">
                 <label :for="'id_roles-' + index + '-description'" class="block text-sm font-medium text-foreground mb-1">Deskripsi Role</label>
                 <textarea :name="'roles-' + index + '-description'" :id="'id_roles-' + index + '-description'" rows="2" placeholder="Tanggung jawab dan deskripsi role ini" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" x-model="description"></textarea>
                 <span class="text-sm text-destructive" x-show="errors.description" x-text="errors.description"></span>
               </div>
 
-              <div>
+              <div class="sm:col-span-2 lg:col-span-3">
                 <label :for="'id_roles-' + index + '-skills_required'" class="block text-sm font-medium text-foreground mb-1">Skill yang Dibutuhkan <span class="text-destructive">*</span></label>
-                <input type="text" :name="'roles-' + index + '-skills_required'" :id="'id_roles-' + index + '-skills_required'" placeholder="Python, Django, PostgreSQL, Docker" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" x-model="skillsRequired" @input="updateSummary()">
-                <p class="text-xs text-muted-foreground mt-1">Pisahkan dengan koma. Contoh: Python, Django, PostgreSQL, Docker</p>
+                <input type="text" :name="'roles-' + index + '-skills_required'" :id="'id_roles-' + index + '-skills_required'" placeholder="Python, Public Speaking, Pitching, Content Writing, Finance, Docker" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" x-model="skillsRequired" @input="updateSummary()">
+                <p class="text-xs text-muted-foreground mt-1">Pisahkan dengan koma. Contoh: Python, Public Speaking, Pitching, Content Writing, Finance, Docker</p>
                 <span class="text-sm text-destructive" x-show="errors.skills_required" x-text="errors.skills_required"></span>
               </div>
 
@@ -251,7 +252,7 @@
                         </div>
                       </div>
                       <svg class="h-5 w-5 text-muted-foreground shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 9l7 7 7-7" />
                       </svg>
                     </div>
                   </div>
@@ -267,8 +268,8 @@
                     </div>
                   </div>
                   <div class="p-4 space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div class="sm:col-span-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div class="sm:col-span-2 lg:col-span-3">
                         <label :for="'id_roles-' + index + '-role_name'" class="block text-sm font-medium text-foreground mb-1">Nama Role <span class="text-destructive">*</span></label>
                         <input type="text" :name="'roles-' + index + '-role_name'" :id="'id_roles-' + index + '-role_name'" placeholder="Contoh: Backend Developer, UI/UX Designer, Public Speaker, Content Creator, Treasurer" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" maxlength="100" x-model="roleName" @input="updateSummary()">
                         <span class="text-sm text-destructive" x-show="errors.role_name" x-text="errors.role_name"></span>
@@ -287,13 +288,13 @@
                       </div>
                     </div>
 
-                    <div>
+                    <div class="sm:col-span-2 lg:col-span-3">
                       <label :for="'id_roles-' + index + '-description'" class="block text-sm font-medium text-foreground mb-1">Deskripsi Role</label>
                       <textarea :name="'roles-' + index + '-description'" :id="'id_roles-' + index + '-description'" rows="2" placeholder="Tanggung jawab dan deskripsi role ini" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" x-model="description"></textarea>
                       <span class="text-sm text-destructive" x-show="errors.description" x-text="errors.description"></span>
                     </div>
 
-                    <div>
+                    <div class="sm:col-span-2 lg:col-span-3">
                       <label :for="'id_roles-' + index + '-skills_required'" class="block text-sm font-medium text-foreground mb-1">Skill yang Dibutuhkan <span class="text-destructive">*</span></label>
                       <input type="text" :name="'roles-' + index + '-skills_required'" :id="'id_roles-' + index + '-skills_required'" placeholder="Python, Public Speaking, Pitching, Content Writing, Finance, Docker" class="w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-200" x-model="skillsRequired" @input="updateSummary()">
                       <p class="text-xs text-muted-foreground mt-1">Pisahkan dengan koma. Contoh: Python, Public Speaking, Pitching, Content Writing, Finance, Docker</p>
