@@ -49,6 +49,8 @@ nosetests.xml
 coverage.xml
 
 # --- IDEs & OS ---
+.claude/
+docs/
 .vscode/
 .idea/
 *.swp
