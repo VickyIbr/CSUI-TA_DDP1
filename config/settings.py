@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django_tailwind_cli',
     'apps.core',
+    'apps.accounts',
 ]
 
 MIDDLEWARE = [
@@ -177,6 +178,20 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'
+
+
+# Authentication & SSO UI (CAS)
+
+LOGIN_URL = 'accounts:login'
+LOGIN_REDIRECT_URL = 'accounts:profile'
+LOGOUT_REDIRECT_URL = 'core:landing'
+
+SSO_UI_CAS_URL = os.getenv('SSO_UI_CAS_URL', 'https://sso.ui.ac.id/cas2')
+SSO_UI_CAS_VERSION = os.getenv('SSO_UI_CAS_VERSION', '2.0')
+SSO_UI_SERVICE_URL = os.getenv('SSO_UI_SERVICE_URL', '')
+SSO_UI_TIMEOUT_SECONDS = float(os.getenv('SSO_UI_TIMEOUT_SECONDS', '10.0'))
+SSO_UI_LOGOUT_CAS = _env_bool('SSO_UI_LOGOUT_CAS', default=False)
+SSO_UI_DEV_LOGIN = DEBUG and _env_bool('SSO_UI_DEV_LOGIN', default=False)
 
 
 # Email

@@ -3,9 +3,13 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from apps.accounts.cas import CasUser
+from apps.accounts.org_mapper import map_org_code
+from apps.accounts.services import sync_sso_user
 from config.settings import _env_bool, _env_list, _load_dotenv
 
 
@@ -78,12 +82,31 @@ class LandingPageTests(TestCase):
         self.assertIn('Space+Grotesk', html)
         self.assertIn('DM+Sans', html)
 
-    def test_landing_page_brand_sections_and_auth_placeholders(self):
+    def test_landing_page_brand_sections_and_sso_controls(self):
         response = self.client.get(reverse('core:landing'))
         html = response.content.decode('utf-8')
 
-        for expected in ('CampuMatch', 'Fasilkom UI', 'Masuk', 'Daftar', '#kategori', '#fitur', '#cara-kerja'):
+        for expected in ('CampuMatch', 'Fasilkom UI', 'Masuk SSO UI', '/accounts/login/', '#kategori', '#fitur', '#cara-kerja'):
             self.assertIn(expected, html)
+        self.assertNotIn('authModalOpen', html)
+        self.assertNotIn('Milestone Berikutnya', html)
+
+    def test_landing_page_shows_profile_and_logout_when_authenticated(self):
+        user = sync_sso_user(
+            CasUser(
+                username='budi.santoso',
+                nama='Budi Santoso',
+                npm='2406123456',
+                kd_org='01.00.12.01',
+                org=map_org_code('01.00.12.01'),
+            )
+        )
+        self.client.force_login(user)
+
+        html = self.client.get(reverse('core:landing')).content.decode('utf-8')
+        self.assertIn('/accounts/profile/', html)
+        self.assertIn('/accounts/logout/', html)
+        self.assertIn('Budi Santoso', html)
 
     def test_landing_page_respects_anti_slop_and_tailwind_scale_guards(self):
         response = self.client.get(reverse('core:landing'))

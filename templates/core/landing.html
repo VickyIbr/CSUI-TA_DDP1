@@ -19,11 +19,17 @@
       </p>
 
       <div class="flex flex-wrap items-center gap-4 pt-2">
-        <button
-          type="button"
-          @click="authModalMode = 'register'; authModalOpen = true"
-          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >Daftar Sekarang</button>
+        {% if request.user.is_authenticated %}
+        <a
+          href="{% url 'accounts:profile' %}"
+          class="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >Lihat Profil</a>
+        {% else %}
+        <a
+          href="{% url 'accounts:login' %}"
+          class="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >Masuk dengan SSO UI</a>
+        {% endif %}
         <a
           href="#cara-kerja"
           class="inline-flex min-h-11 items-center justify-center rounded-md border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -288,20 +294,21 @@
           Siap mencari tim berikutnya di Fasilkom UI?
         </h2>
         <p class="text-base leading-relaxed text-on-primary/85">
-          Gunakan tombol Masuk atau Daftar untuk melihat pratinjau alur autentikasi yang akan hadir pada Milestone berikutnya.
+          Masuk menggunakan akun SSO UI untuk memverifikasi identitas kampus dan melihat profil akademik Anda di CampuMatch.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          @click="authModalMode = 'register'; authModalOpen = true"
-          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-card px-5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
-        >Daftar Sekarang</button>
-        <button
-          type="button"
-          @click="authModalMode = 'login'; authModalOpen = true"
-          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-on-primary/40 px-5 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
-        >Masuk</button>
+        {% if request.user.is_authenticated %}
+        <a
+          href="{% url 'accounts:profile' %}"
+          class="inline-flex min-h-11 items-center justify-center rounded-md bg-card px-5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
+        >Buka Profil</a>
+        {% else %}
+        <a
+          href="{% url 'accounts:login' %}"
+          class="inline-flex min-h-11 items-center justify-center rounded-md bg-card px-5 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
+        >Masuk dengan SSO UI</a>
+        {% endif %}
       </div>
     </div>
   </div>

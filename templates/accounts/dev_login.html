@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Dev Login SSO UI — CampuMatch{% endblock %}
+
+{% block content %}
+<section
+  class="py-12 sm:py-16"
+  x-data="{
+    username: '{{ form_data.username|default:"budi.santoso"|escapejs }}',
+    nama: '{{ form_data.nama|default:"Budi Santoso"|escapejs }}',
+    npm: '{{ form_data.npm|default:"2406123456"|escapejs }}',
+    nip: '{{ form_data.nip|default:""|escapejs }}',
+    role: '{{ form_data.role|default:"mahasiswa"|escapejs }}',
+    kd_org: '{{ form_data.kd_org|default:"01.00.12.01"|escapejs }}',
+    email: '{{ form_data.email|default:"budi.santoso@ui.ac.id"|escapejs }}',
+    applyPreset(preset) {
+      this.username = preset.username;
+      this.nama = preset.nama;
+      this.npm = preset.npm;
+      this.nip = preset.nip;
+      this.role = preset.role;
+      this.kd_org = preset.kd_org;
+      this.email = preset.email;
+    }
+  }"
+>
+  <div class="mx-auto max-w-2xl space-y-6 px-4 sm:px-6 lg:px-8">
+    <div class="rounded-lg border border-accent/40 bg-card p-6 sm:p-8">
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+        <div>
+          <p class="text-xs font-medium uppercase tracking-wider text-accent">Mode Pengembangan (DEBUG)</p>
+          <h1 class="mt-1 font-heading text-2xl font-bold tracking-tight text-card-foreground sm:text-3xl">
+            Simulasi Masuk SSO UI
+          </h1>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Formulir ini membentuk respons XML CAS 2.0 tiruan dan memprosesnya melalui parser CAS serta sinkronisasi profil CampuMatch.
+          </p>
+        </div>
+        <a
+          href="{% url 'accounts:login' %}?cas=1"
+          class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >Gunakan CAS Asli</a>
+      </div>
+
+      {% if error_message %}
+      <div
+        role="alert"
+        tabindex="-1"
+        class="mt-5 rounded-md border border-destructive/40 bg-muted px-4 py-3 text-sm font-medium text-destructive"
+      >
+        {{ error_message }}
+      </div>
+      {% endif %}
+
+      <div class="mt-5 space-y-2">
+        <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Preset Cepat</p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            @click="applyPreset({ username: 'budi.ilkom', nama: 'Budi Santoso', npm: '2406123456', nip: '', role: 'mahasiswa', kd_org: '01.00.12.01', email: 'budi.ilkom@ui.ac.id' })"
+            class="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Fasilkom Ilkom</button>
+          <button
+            type="button"
+            @click="applyPreset({ username: 'siti.si', nama: 'Siti Aminah', npm: '2406654321', nip: '', role: 'mahasiswa', kd_org: '06.00.12.01', email: 'siti.si@ui.ac.id' })"
+            class="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Fasilkom SI</button>
+          <button
+            type="button"
+            @click="applyPreset({ username: 'ani.fk', nama: 'Ani Wijaya', npm: '2306111222', nip: '', role: 'mahasiswa', kd_org: '04.00.01.01', email: 'ani.fk@ui.ac.id' })"
+            class="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Non-Fasilkom (FK)</button>
+          <button
+            type="button"
+            @click="applyPreset({ username: 'tamu.ui', nama: 'Tamu UI', npm: '', nip: '198001012005011009', role: 'staff', kd_org: '99.99.99.99', email: 'tamu@ui.ac.id' })"
+            class="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Unmapped kd_org</button>
+        </div>
+      </div>
+
+      <form method="post" action="{% url 'accounts:dev_login' %}" class="mt-6 space-y-4">
+        {% csrf_token %}
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="id_username" class="block text-sm font-medium text-foreground">Username SSO</label>
+            <input
+              id="id_username"
+              name="username"
+              type="text"
+              required
+              x-model="username"
+              class="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+          </div>
+
+          <div>
+            <label for="id_nama" class="block text-sm font-medium text-foreground">Nama Lengkap</label>
+            <input
+              id="id_nama"
+              name="nama"
+              type="text"
+              x-model="nama"
+              class="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+          </div>
+
+          <div>
+            <label for="id_npm" class="block text-sm font-medium text-foreground">NPM</label>
+            <input
+              id="id_npm"
+              name="npm"
+              type="text"
+              x-model="npm"
+              class="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+          </div>
+
+          <div>
+            <label for="id_nip" class="block text-sm font-medium text-foreground">NIP (Opsional)</label>
+            <input
+              id="id_nip"
+              name="nip"
+              type="text"
+              x-model="nip"
+              class="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+          </div>
+
+          <div>
+            <label for="id_role" class="block text-sm font-medium text-foreground">Peran (peran_user)</label>
+            <input
+              id="id_role"
+              name="role"
+              type="text"
+              x-model="role"
+              class="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+          </div>
+
+          <div>
+            <label for="id_kd_org" class="block text-sm font-medium text-foreground">Kode Organisasi (kd_org)</label>
+            <input
+              id="id_kd_org"
+              name="kd_org"
+              type="text"
+              x-model="kd_org"
+              class="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+          </div>
+        </div>
+
+        <div>
+          <label for="id_email" class="block text-sm font-medium text-foreground">Email</label>
+          <input
+            id="id_email"
+            name="email"
+            type="email"
+            x-model="email"
+            class="mt-1.5 min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+        </div>
+
+        <div class="pt-2">
+          <button
+            type="submit"
+            class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Masuk sebagai Pengguna Simulasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
