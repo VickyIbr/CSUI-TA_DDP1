@@ -4,31 +4,46 @@
 @source "../apps";
 
 @theme {
-  --color-primary: #1E3A5F;
-  --color-on-primary: #FFFFFF;
+  --color-primary: #FACC15;
+  --color-primary-press: #EAB308;
+  --color-primary-tint: #FEF9C3;
+  --color-on-primary: #111827;
   --color-secondary: #2563EB;
+  --color-secondary-text: #1D4ED8;
+  --color-secondary-tint: #EFF6FF;
   --color-on-secondary: #FFFFFF;
-  --color-accent: #A16207;
+  --color-tertiary: #E11D48;
+  --color-tertiary-press: #BE123C;
+  --color-tertiary-tint: #FFF1F2;
+  --color-on-tertiary: #FFFFFF;
+  --color-ink: #111827;
+  --color-on-ink: #FFFFFF;
+  --color-accent: #92400E;
   --color-on-accent: #FFFFFF;
-  --color-background: #F8FAFC;
-  --color-foreground: #0F172A;
+  --color-background: #FFFFFF;
+  --color-foreground: #111827;
   --color-card: #FFFFFF;
-  --color-card-foreground: #0F172A;
-  --color-muted: #E9EEF5;
-  --color-muted-foreground: #475569;
-  --color-border: #CBD5E1;
+  --color-card-foreground: #111827;
   --color-surface: #F9FAFB;
+  --color-muted: #F3F4F6;
+  --color-muted-foreground: #6B7280;
+  --color-border: #E5E7EB;
+  --color-border-hover: #D1D5DB;
   --color-success: #059669;
   --color-on-success: #FFFFFF;
   --color-warning: #D97706;
   --color-on-warning: #FFFFFF;
-  --color-info: #3B82F6;
+  --color-info: #2563EB;
   --color-on-info: #FFFFFF;
   --color-destructive: #EF4444;
   --color-on-destructive: #FFFFFF;
-  --color-ring: #3B82F6;
+  --color-ring: #2563EB;
 
-  --font-heading: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-medium: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-large: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  --font-heading: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Roboto Mono", ui-monospace, monospace;
 }
@@ -47,6 +62,17 @@
   h4 {
     font-family: var(--font-heading);
   }
+}
+
+.cm-dot-grid {
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(rgba(250, 204, 21, 0.30) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(37, 99, 235, 0.16) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(225, 29, 72, 0.14) 1.5px, transparent 1.5px),
+    radial-gradient(#E5E7EB 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 96px 96px, 24px 24px;
+  background-position: 0 0, 48px 24px, 24px 72px, 0 0;
 }
 
 [x-cloak] {
