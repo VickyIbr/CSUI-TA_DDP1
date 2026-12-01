@@ -1,10 +1,12 @@
 import os
+import re
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase
+from django.core.exceptions import ValidationError
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from apps.accounts.cas import CasUser
@@ -81,41 +83,91 @@ class LandingPageTests(TestCase):
         self.assertIn('htmx.org@2.0.4', html)
         self.assertIn('alpinejs@3.14.9', html)
         self.assertIn('X-CSRFToken', html)
-        self.assertIn('Space+Grotesk', html)
+        self.assertIn('Plus+Jakarta+Sans', html)
         self.assertIn('DM+Sans', html)
+        self.assertIn('Roboto+Mono', html)
+        self.assertIn('cm-dot-grid', html)
 
     def test_landing_page_brand_sections_and_sso_controls(self):
         response = self.client.get(reverse('core:landing'))
         html = response.content.decode('utf-8')
 
-        for expected in ('CampuMatch', 'Fasilkom UI', 'Masuk SSO UI', '/accounts/login/', '#kategori', '#fitur', '#cara-kerja'):
+        for expected in (
+            'CampuMatch',
+            'Universitas Indonesia',
+            'Masuk SSO UI',
+            '/accounts/login/',
+            '#kategori',
+            '#fitur',
+            '#cara-kerja',
+            'role="tablist"',
+            ':aria-expanded',
+        ):
             self.assertIn(expected, html)
+        self.assertNotIn('0 Proyek Terbuka', html)
         self.assertNotIn('authModalOpen', html)
         self.assertNotIn('Milestone Berikutnya', html)
 
     def test_landing_page_shows_profile_and_logout_when_authenticated(self):
-        user = sync_sso_user(
+        student = sync_sso_user(
             CasUser(
                 username='budi.santoso',
                 nama='Budi Santoso',
                 npm='2406123456',
+                role='mahasiswa',
                 kd_org='01.00.12.01',
                 org=map_org_code('01.00.12.01'),
             )
         )
-        self.client.force_login(user)
+        dosen = sync_sso_user(
+            CasUser(
+                username='citra.dosen',
+                nama='Dr. Citra',
+                nip='198001012005011009',
+                role='dosen',
+            )
+        )
+        User = get_user_model()
+        superuser = User.objects.create_superuser(username='admin.landing', email='admin@ui.ac.id', password='x')
 
-        html = self.client.get(reverse('core:landing')).content.decode('utf-8')
-        self.assertIn('/accounts/profile/', html)
-        self.assertIn('/accounts/logout/', html)
-        self.assertIn('Budi Santoso', html)
+        for account, expected_name in (
+            (student, 'Budi Santoso'),
+            (dosen, 'Dr. Citra'),
+            (superuser, 'admin.landing'),
+        ):
+            self.client.force_login(account)
+            res = self.client.get(reverse('core:landing'))
+            self.assertEqual(res.status_code, 200)
+            html = res.content.decode('utf-8')
+            self.assertIn('/accounts/profile/', html)
+            self.assertIn('/accounts/logout/', html)
+            self.assertIn(expected_name, html)
 
+    @override_settings(DEBUG=True, SSO_UI_DEV_LOGIN=True)
     def test_landing_page_respects_anti_slop_and_tailwind_scale_guards(self):
-        response = self.client.get(reverse('core:landing'))
-        html = response.content.decode('utf-8')
+        landing_html = self.client.get(reverse('core:landing')).content.decode('utf-8')
+        callback_html = self.client.get(reverse('accounts:callback')).content.decode('utf-8')
+        dev_html = self.client.get(reverse('accounts:dev_login')).content.decode('utf-8')
 
-        for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-['):
-            self.assertNotIn(forbidden, html)
+        guard_user = sync_sso_user(
+            CasUser(
+                username='guard.contrast',
+                nama='Guard Contrast',
+                npm='2406000099',
+                role='mahasiswa',
+                kd_org='01.00.12.01',
+                org=map_org_code('01.00.12.01'),
+            )
+        )
+        self.client.force_login(guard_user)
+        profile_html = self.client.get(reverse('accounts:profile')).content.decode('utf-8')
+
+        for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-[', 'blur-2xl'):
+            self.assertNotIn(forbidden, landing_html)
+
+        bad_hover_pair = re.compile(r'class="[^"]*\bbg-primary\b[^"]*\bhover:bg-secondary\b[^"]*"')
+        for html in (landing_html, profile_html, callback_html, dev_html):
+            self.assertIsNone(bad_hover_pair.search(html))
 
 
 class LandingPageContextTests(TestCase):
