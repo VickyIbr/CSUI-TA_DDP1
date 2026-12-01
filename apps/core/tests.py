@@ -10,6 +10,8 @@ from django.urls import reverse
 from apps.accounts.cas import CasUser
 from apps.accounts.org_mapper import map_org_code
 from apps.accounts.services import sync_sso_user
+from apps.projects.models import Project, ProjectState
+from apps.talents.models import Skill
 from config.settings import _env_bool, _env_list, _load_dotenv
 
 
@@ -114,3 +116,91 @@ class LandingPageTests(TestCase):
 
         for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-['):
             self.assertNotIn(forbidden, html)
+
+
+class LandingPageContextTests(TestCase):
+    def test_landing_context_exposes_only_safe_aggregates_and_no_pii(self):
+        initiator = sync_sso_user(
+            CasUser(
+                username='secret.initiator',
+                nama='Secret Initiator',
+                npm='2406999888',
+                role='mahasiswa',
+                kd_org='01.00.12.01',
+                email='secret@ui.ac.id',
+                org=map_org_code('01.00.12.01'),
+            )
+        )
+        Project.objects.create(
+            initiator=initiator,
+            title='Confidential Draft Idea',
+            problem_statement='Draft only',
+            target_output='Prototype',
+            state=ProjectState.DRAFT,
+        )
+        Project.objects.create(
+            initiator=initiator,
+            title='Open Cross Faculty Team',
+            problem_statement='Open recruitment',
+            target_output='MVP',
+            state=ProjectState.OPEN_RECRUITMENT,
+        )
+        Skill.objects.create(name='Django', is_verified=True)
+        Skill.objects.create(name='Figma', is_verified=True)
+
+        response = self.client.get(reverse('core:landing'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['open_projects_count'], 1)
+        self.assertEqual(response.context['canonical_skills_count'], 2)
+        self.assertEqual(response.context['faculty_count'], 18)
+        self.assertIsNone(response.context['user_profile'])
+        self.assertFalse(response.context['is_student_user'])
+
+        html = response.content.decode('utf-8')
+        for private_value in (
+            'secret.initiator',
+            'Secret Initiator',
+            'secret@ui.ac.id',
+            '2406999888',
+            'Confidential Draft Idea',
+        ):
+            self.assertNotIn(private_value, html)
+
+    def test_landing_context_handles_student_dosen_and_superuser_without_profile(self):
+        student = sync_sso_user(
+            CasUser(
+                username='student.ui',
+                nama='Student UI',
+                npm='2406111222',
+                role='mahasiswa',
+                kd_org='01.00.12.01',
+                org=map_org_code('01.00.12.01'),
+            )
+        )
+        self.client.force_login(student)
+        student_res = self.client.get(reverse('core:landing'))
+        self.assertEqual(student_res.status_code, 200)
+        self.assertEqual(student_res.context['user_profile'], student.profile)
+        self.assertTrue(student_res.context['is_student_user'])
+
+        dosen = sync_sso_user(
+            CasUser(
+                username='dosen.ui',
+                nama='Dosen UI',
+                nip='198001012005011009',
+                role='dosen',
+            )
+        )
+        self.client.force_login(dosen)
+        dosen_res = self.client.get(reverse('core:landing'))
+        self.assertEqual(dosen_res.status_code, 200)
+        self.assertEqual(dosen_res.context['user_profile'], dosen.profile)
+        self.assertFalse(dosen_res.context['is_student_user'])
+
+        User = get_user_model()
+        superuser = User.objects.create_superuser(username='admin.ui', email='admin@ui.ac.id', password='x')
+        self.client.force_login(superuser)
+        admin_res = self.client.get(reverse('core:landing'))
+        self.assertEqual(admin_res.status_code, 200)
+        self.assertIsNone(admin_res.context['user_profile'])
+        self.assertFalse(admin_res.context['is_student_user'])
