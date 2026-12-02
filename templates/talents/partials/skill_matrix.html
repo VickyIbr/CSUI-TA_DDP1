@@ -1,0 +1,32 @@
+<div id="skill-matrix" class="space-y-2">
+  {% if skill_error %}
+  <div role="alert" class="text-sm text-red-700">{{ skill_error }}</div>
+  {% endif %}
+  {% if user_skills %}
+  <ul class="space-y-2">
+    {% for user_skill in user_skills %}
+    <li class="flex items-center justify-between gap-2 rounded border p-3">
+      <div>
+        <strong>{{ user_skill.skill.name }}</strong>
+        <span>Level {{ user_skill.proficiency }}/5</span>
+        {% if user_skill.proof_url %}
+        <a href="{{ user_skill.proof_url }}" target="_blank" rel="noopener noreferrer">Bukti</a>
+        {% endif %}
+      </div>
+      <form
+        method="post"
+        action="{% url 'talents:skill_delete' user_skill.id %}"
+        hx-post="{% url 'talents:skill_delete' user_skill.id %}"
+        hx-target="#skill-matrix"
+        hx-swap="outerHTML"
+      >
+        {% csrf_token %}
+        <button type="submit" class="min-h-11 px-3 py-1 text-sm">Hapus</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Belum ada keahlian ditambahkan.</p>
+  {% endif %}
+</div>
