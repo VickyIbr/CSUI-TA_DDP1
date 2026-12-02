@@ -50,6 +50,8 @@ nosetests.xml
 coverage.xml
 
 # --- IDEs & OS ---
+docs/
+reference/
 .vscode/
 .idea/
 *.swp

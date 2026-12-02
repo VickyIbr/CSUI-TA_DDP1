@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Profil Akun — CampuMatch{% endblock %}
+{% block title %}Profil Akun | CampuMatch{% endblock %}
 
 {% block content %}
 <section class="py-12 sm:py-16">
   <div class="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
     <div class="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="border-l-2 border-primary pl-3 text-sm font-medium text-primary">Identitas SSO UI</p>
+        <p class="border-l-2 border-secondary pl-3 text-sm font-medium text-secondary-text">Identitas SSO UI</p>
         <h1 class="mt-2 font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           {% if profile %}{{ profile.full_name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}
         </h1>
@@ -27,7 +27,7 @@
           <input type="hidden" name="cas_logout" value="1">
           <button
             type="submit"
-            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary transition-colors duration-200 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >Keluar dari SSO UI</button>
         </form>
       </div>
@@ -48,20 +48,20 @@
 
         <div class="border-b border-border p-6">
           <dt class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Email</dt>
-          <dd class="mt-1.5 text-base font-medium text-card-foreground">{{ request.user.email|default:"—" }}</dd>
+          <dd class="mt-1.5 text-base font-medium text-card-foreground">{{ request.user.email|default:"-" }}</dd>
         </div>
 
         <div class="border-b border-border p-6 sm:border-r">
           <dt class="text-xs font-medium uppercase tracking-wider text-muted-foreground">NPM / NIP</dt>
           <dd class="mt-1.5 text-base font-medium text-card-foreground">
-            {% if profile %}{{ profile.npm|default:profile.nip|default:"—" }}{% else %}—{% endif %}
+            {% if profile %}{{ profile.npm|default:profile.nip|default:"-" }}{% else %}-{% endif %}
           </dd>
         </div>
 
         <div class="border-b border-border p-6">
           <dt class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Peran</dt>
           <dd class="mt-1.5 text-base font-medium text-card-foreground">
-            {% if profile and profile.role %}{{ profile.role }}{% else %}—{% endif %}
+            {% if profile and profile.role %}{{ profile.role }}{% else %}-{% endif %}
           </dd>
         </div>
 
@@ -71,7 +71,7 @@
             {% if profile and profile.faculty %}
               {{ profile.faculty }}{% if profile.short_faculty %} ({{ profile.short_faculty }}){% endif %}
             {% else %}
-              —
+              -
             {% endif %}
           </dd>
         </div>
@@ -81,14 +81,14 @@
           <dd class="mt-1.5 text-base font-medium text-card-foreground">
             {% if profile %}
               {% if profile.study_program %}
-                {{ profile.study_program }}{% if profile.program_type %} — {{ profile.program_type }}{% endif %}
+                {{ profile.study_program }}{% if profile.program_type %} | {{ profile.program_type }}{% endif %}
               {% elif profile.kd_org %}
                 Kode {{ profile.kd_org }}
               {% else %}
-                —
+                -
               {% endif %}
             {% else %}
-              —
+              -
             {% endif %}
           </dd>
         </div>

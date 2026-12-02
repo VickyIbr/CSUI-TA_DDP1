@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}CampuMatch — Fasilkom UI{% endblock %}</title>
+  <title>{% block title %}CampuMatch | Kolaborasi Lintas Fakultas UI{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap">
   {% load static tailwind_cli %}
   {% tailwind_css %}
   <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
@@ -14,22 +14,105 @@
   {% block extra_head %}{% endblock %}
 </head>
 <body
-  class="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased"
+  class="flex min-h-screen flex-col cm-dot-grid font-sans text-foreground antialiased selection:bg-primary-tint selection:text-foreground"
   hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
 >
   <a
     href="#main-content"
-    class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-on-primary"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-primary"
   >Lewati ke konten utama</a>
 
   {% include "partials/navbar.html" %}
 
   <main id="main-content" class="flex-1">
+    {% if messages %}
+    <div class="mx-auto max-w-6xl space-y-2 px-4 pt-6 sm:px-6 lg:px-8">
+      {% for message in messages %}
+      <div
+        role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}"
+        class="rounded-xl border px-4 py-3 text-sm font-medium {% if 'error' in message.tags %}border-destructive/30 bg-tertiary-tint text-tertiary-press{% else %}border-secondary/25 bg-secondary-tint text-secondary-text{% endif %}"
+      >
+        {{ message }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     {% block content %}{% endblock %}
   </main>
 
   {% include "partials/footer.html" %}
 
+  <script>
+    (function () {
+      const STORAGE_KEY = 'cmScrollTarget';
+      const landingPath = "{% url 'core:landing' %}";
+
+      function getScrollBehavior() {
+        return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth';
+      }
+
+      function scrollToSection(id) {
+        const behavior = getScrollBehavior();
+        if (id === 'top') {
+          if (window.location.pathname === landingPath) {
+            window.scrollTo({ top: 0, behavior: behavior });
+            return true;
+          }
+          return false;
+        }
+
+        const el = document.getElementById(id);
+        if (!el) return false;
+        el.scrollIntoView({ behavior: behavior, block: 'start' });
+        return true;
+      }
+
+      document.addEventListener('click', function (event) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+          return;
+        }
+        const trigger = event.target && event.target.closest ? event.target.closest('[data-scroll-target]') : null;
+        if (!trigger) return;
+
+        const targetId = trigger.getAttribute('data-scroll-target');
+        if (!targetId) return;
+
+        event.preventDefault();
+        if (scrollToSection(targetId)) return;
+
+        try {
+          window.sessionStorage.setItem(STORAGE_KEY, targetId);
+        } catch (err) {
+          // Ignore storage restrictions in privacy mode
+        }
+        window.location.assign(trigger.getAttribute('href') || landingPath);
+      });
+
+      function restorePendingScroll() {
+        let pendingTarget = null;
+        try {
+          pendingTarget = window.sessionStorage.getItem(STORAGE_KEY);
+          if (pendingTarget) {
+            window.sessionStorage.removeItem(STORAGE_KEY);
+          }
+        } catch (err) {
+          pendingTarget = null;
+        }
+        if (pendingTarget) {
+          scrollToSection(pendingTarget);
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', restorePendingScroll, { once: true });
+      } else {
+        restorePendingScroll();
+      }
+    })();
+  </script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>
