@@ -1,8 +1,10 @@
+from decimal import Decimal
 import json
 import urllib.error
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -429,3 +431,62 @@ class SSOAuthViewsTests(TestCase):
         for html in (err_html, dev_html, prof_html):
             for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-['):
                 self.assertNotIn(forbidden, html)
+
+
+class UserProfileTalentFieldsTests(TestCase):
+    def test_is_student_distinguishes_mahasiswa_from_dosen_and_staff(self):
+        User = get_user_model()
+        mhs = sync_sso_user(
+            CasUser(
+                username='mhs.ui',
+                nama='Mahasiswa UI',
+                npm='2406123456',
+                role='mahasiswa',
+            )
+        )
+        dosen = sync_sso_user(
+            CasUser(
+                username='dosen.ui',
+                nama='Dosen UI',
+                nip='198001012005011009',
+                role='dosen',
+            )
+        )
+        staff = User.objects.create_user(username='staff.ui', password='!')
+        staff_profile = UserProfile.objects.create(user=staff, nip='199001012015011001', role='staf')
+
+        self.assertTrue(mhs.profile.is_student)
+        self.assertFalse(dosen.profile.is_student)
+        self.assertFalse(staff_profile.is_student)
+
+    def test_cold_start_reputation_and_effective_hours_floor(self):
+        user = sync_sso_user(CasUser(username='tirta.ui', nama='Tirta', npm='2406000002', role='mahasiswa'))
+        profile = user.profile
+
+        self.assertEqual(profile.s_rep, Decimal('3.50'))
+        self.assertEqual(profile.review_count, 0)
+        self.assertEqual(profile.weekly_available_hours, 10)
+        self.assertEqual(profile.effective_available_hours(4), 6)
+        self.assertEqual(profile.effective_available_hours(15), 0)
+
+    def test_slug_validation_and_blank_slug_uniqueness(self):
+        u1 = sync_sso_user(CasUser(username='user.one', nama='User One', npm='2406000011'))
+        u2 = sync_sso_user(CasUser(username='user.two', nama='User Two', npm='2406000012'))
+        u1.profile.slug = ''
+        u1.profile.save()
+        u2.profile.slug = '   '
+        u2.profile.save()
+        u1.profile.refresh_from_db()
+        u2.profile.refresh_from_db()
+        self.assertIsNone(u1.profile.slug)
+        self.assertIsNone(u2.profile.slug)
+
+        u1.profile.slug = 'Tirta_01'
+        u1.profile.full_clean()
+        u1.profile.save()
+        self.assertEqual(u1.profile.slug, 'tirta_01')
+
+        for bad_slug in ('admin', 'Projects', 'ab', 'bad slug'):
+            u2.profile.slug = bad_slug
+            with self.assertRaises(ValidationError):
+                u2.profile.full_clean()

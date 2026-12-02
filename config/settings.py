@@ -73,6 +73,10 @@ INSTALLED_APPS = [
     'django_tailwind_cli',
     'apps.core',
     'apps.accounts',
+    'apps.talents',
+    'apps.projects',
+    'apps.execution',
+    'apps.portfolio',
 ]
 
 MIDDLEWARE = [
@@ -82,6 +86,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'apps.core.middleware.CampuMatchSecurityAndAuthMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
