@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Editor Portofolio — CampuMatch{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-4xl px-4 py-8 space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-bold">Editor Portofolio Publik</h1>
+    {% if profile.slug %}
+    <a href="{% url 'public_profile' profile.slug %}" class="min-h-11 rounded border px-4 py-2">Lihat /@{{ profile.slug }}/</a>
+    {% endif %}
+  </header>
+
+  <form method="post" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 font-semibold text-on-primary">Simpan Portofolio</button>
+  </form>
+</section>
+{% endblock %}
