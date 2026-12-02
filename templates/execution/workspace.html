@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Ruang Eksekusi: {{ project.title }} — CampuMatch{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-5xl px-4 py-8 space-y-8">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold">{{ project.title }} — Ruang Eksekusi</h1>
+      <p>Status kerja: {% if project.is_work_finished %}Selesai{% else %}Aktif{% endif %}</p>
+    </div>
+    <a href="{% url 'projects:detail' project.id %}" class="min-h-11 rounded border px-4 py-2">Kembali ke Proyek</a>
+  </header>
+
+  {% if is_initiator and not project.is_work_finished %}
+  <div class="flex flex-wrap gap-3">
+    {% if can_open_review %}
+    <form method="post" action="{% url 'execution:open_review' project.id %}">
+      {% csrf_token %}
+      <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Buka Evaluasi Rekan Tim</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'execution:mark_finished' project.id %}">
+      {% csrf_token %}
+      <button type="submit" class="min-h-11 rounded border px-4 py-2">Tandai Proyek Selesai</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <section class="space-y-4">
+    <h2 class="text-xl font-semibold">Checklist Milestone</h2>
+    <form
+      method="post"
+      action="{% url 'execution:milestone_create' project.id %}"
+      hx-post="{% url 'execution:milestone_create' project.id %}"
+      hx-target="#milestone-list"
+      hx-swap="outerHTML"
+      class="space-y-3 rounded border p-4"
+    >
+      {% csrf_token %}
+      {{ milestone_form.as_p }}
+      <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Tambah Milestone</button>
+    </form>
+    {% include "execution/partials/milestone_list.html" %}
+  </section>
+
+  <section class="space-y-4">
+    <h2 class="text-xl font-semibold">Evaluasi 360° Rekan Tim</h2>
+    {% if review_window_open %}
+      {% for target in review_targets %}
+      <form method="post" action="{% url 'execution:peer_review_submit' project.id %}" class="space-y-2 rounded border p-4">
+        {% csrf_token %}
+        <input type="hidden" name="reviewee_id" value="{{ target.id }}">
+        <p class="font-semibold">Nilai untuk: {{ target.username }}</p>
+        <label>Ketepatan Waktu <input type="number" name="reliability" min="1" max="5" value="5"></label>
+        <label>Komunikasi <input type="number" name="communication" min="1" max="5" value="5"></label>
+        <label>Kontribusi <input type="number" name="contribution" min="1" max="5" value="5"></label>
+        <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Kirim Penilaian</button>
+      </form>
+      {% empty %}
+      <p>Semua rekan tim telah Anda nilai atau jendela evaluasi menunggu pengungkapan.</p>
+      {% endfor %}
+    {% elif project.peer_review_opened_at %}
+    <p>Status evaluasi: {% if all_reviews_submitted %}Terungkap{% else %}Menunggu pengungkapan{% endif %}.</p>
+    {% else %}
+    <p>Evaluasi rekan tim belum dibuka oleh inisiator.</p>
+    {% endif %}
+
+    {% if revealed_reviews %}
+    <ul class="space-y-2">
+      {% for rev in revealed_reviews %}
+      <li class="rounded border p-3">
+        {{ rev.reviewee.username }} — Ketepatan: {{ rev.reliability }}, Komunikasi: {{ rev.communication }}, Kontribusi: {{ rev.contribution }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}
