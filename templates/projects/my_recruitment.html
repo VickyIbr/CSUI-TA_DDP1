@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Rekrutmen Saya — CampuMatch{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-4xl px-4 py-8 space-y-8">
+  <h1 class="text-2xl font-bold">Rekrutmen Saya</h1>
+
+  <section class="space-y-3">
+    <h2 class="text-xl font-semibold">Undangan Masuk ({{ invitations|length }})</h2>
+    {% for invitation in invitations %}
+    <article class="flex flex-wrap items-center justify-between gap-3 rounded border p-4">
+      <div>
+        <strong>{{ invitation.role.project.title }}</strong> — {{ invitation.role.title }}
+        <span class="text-sm">({{ invitation.get_status_display }})</span>
+      </div>
+      {% if invitation.status == 'PENDING' %}
+      <div class="flex gap-2">
+        <form method="post" action="{% url 'projects:respond_invitation' invitation.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="decision" value="accept">
+          <button type="submit" class="min-h-11 rounded bg-primary px-3 py-1 text-sm text-on-primary">Terima</button>
+        </form>
+        <form method="post" action="{% url 'projects:respond_invitation' invitation.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="decision" value="decline">
+          <button type="submit" class="min-h-11 rounded border px-3 py-1 text-sm">Tolak</button>
+        </form>
+      </div>
+      {% endif %}
+    </article>
+    {% empty %}
+    <p>Belum ada undangan proyek.</p>
+    {% endfor %}
+  </section>
+
+  <section class="space-y-3">
+    <h2 class="text-xl font-semibold">Lamaran Saya ({{ applications|length }})</h2>
+    {% for app in applications %}
+    <article class="flex flex-wrap items-center justify-between gap-3 rounded border p-4">
+      <div>
+        <strong>{{ app.role.project.title }}</strong> — {{ app.role.title }}
+        <span class="text-sm">({{ app.get_status_display }})</span>
+      </div>
+      {% if app.status == 'PENDING' %}
+      <form method="post" action="{% url 'projects:withdraw_application' app.id %}">
+        {% csrf_token %}
+        <button type="submit" class="min-h-11 rounded border px-3 py-1 text-sm">Tarik Lamaran</button>
+      </form>
+      {% endif %}
+    </article>
+    {% empty %}
+    <p>Belum ada lamaran yang dikirim.</p>
+    {% endfor %}
+  </section>
+</section>
+{% endblock %}
