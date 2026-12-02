@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import UserProfile
@@ -152,3 +153,96 @@ class ExecutionServicesTests(TestCase):
         self.assertEqual(get_user_committed_hours(self.member), 0)
         self.assertIn(self.project, list(get_user_verified_projects(self.member)))
         self.assertIn(self.project, list(get_user_verified_projects(self.initiator)))
+
+
+class ExecutionViewsTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.initiator = User.objects.create_user(username='exec_v_init.ui')
+        self.member = User.objects.create_user(username='exec_v_mem.ui')
+        self.outsider = User.objects.create_user(username='exec_v_out.ui')
+
+        UserProfile.objects.create(user=self.initiator, npm='2306500001', role='mahasiswa', weekly_available_hours=15)
+        UserProfile.objects.create(user=self.member, npm='2306500002', role='mahasiswa', weekly_available_hours=15)
+        UserProfile.objects.create(user=self.outsider, npm='2306500003', role='mahasiswa', weekly_available_hours=15)
+
+        self.project = Project.objects.create(
+            initiator=self.initiator,
+            title='Workspace Eksekusi UI',
+            category=ProjectCategory.COMPETITION,
+            problem_statement='Manajemen milestone lintas fakultas.',
+            target_output='Aplikasi Web',
+        )
+        self.role = ProjectRole.objects.create(project=self.project, title='Developer', slots=2, min_hours_per_week=6)
+        publish_project(self.project, self.initiator)
+        ProjectMembership.objects.create(project=self.project, role=self.role, user=self.member)
+        close_recruitment(self.project, self.initiator)
+
+    def test_non_member_receives_403_and_htmx_milestone_create_toggle(self):
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(reverse('execution:workspace', args=[self.project.id])).status_code, 403)
+        self.assertEqual(
+            self.client.post(reverse('execution:milestone_create', args=[self.project.id]), {'title': 'Illegal'}).status_code,
+            403,
+        )
+
+        self.client.force_login(self.member)
+        create_res = self.client.post(
+            reverse('execution:milestone_create', args=[self.project.id]),
+            {'title': 'Rilis Alpha'},
+            HTTP_HX_REQUEST='true',
+        )
+        self.assertEqual(create_res.status_code, 200)
+        self.assertContains(create_res, 'Rilis Alpha')
+
+        ms = Milestone.objects.get(project=self.project, title='Rilis Alpha')
+        toggle_res = self.client.post(
+            reverse('execution:milestone_toggle', args=[ms.id]),
+            HTTP_HX_REQUEST='true',
+        )
+        self.assertEqual(toggle_res.status_code, 200)
+        ms.refresh_from_db()
+        self.assertTrue(ms.is_done)
+
+    def test_lazy_reveal_on_workspace_get_and_mark_finished_releases_talents_bandwidth(self):
+        # Verify committed hours visible on member's /talents/edit/
+        self.client.force_login(self.member)
+        talent_res = self.client.get(reverse('talents:profile_edit'))
+        self.assertEqual(talent_res.context['committed_hours'], 6)
+        self.assertEqual(talent_res.context['remaining_hours'], 9)
+
+        # Initiator opens review and submits one partial rating
+        self.client.force_login(self.initiator)
+        self.client.post(reverse('execution:open_review', args=[self.project.id]))
+        self.client.post(
+            reverse('execution:peer_review_submit', args=[self.project.id]),
+            {'reviewee_id': self.member.id, 'reliability': 5, 'communication': 4, 'contribution': 5},
+        )
+        self.assertFalse(PeerReview.objects.get(project=self.project, reviewee=self.member).is_revealed)
+
+        # Expire window and hit GET /execution/<id>/ -> lazy reveal triggers
+        self.project.peer_review_closes_at = timezone.now() - timedelta(minutes=5)
+        self.project.save(update_fields=['peer_review_closes_at'])
+
+        self.client.force_login(self.member)
+        ws_res = self.client.get(reverse('execution:workspace', args=[self.project.id]))
+        self.assertEqual(ws_res.status_code, 200)
+        self.assertTrue(PeerReview.objects.get(project=self.project, reviewee=self.member).is_revealed)
+        member_profile = UserProfile.objects.get(user=self.member)
+        self.assertEqual(member_profile.s_rep, Decimal('4.67'))
+        self.assertEqual(member_profile.review_count, 1)
+
+        # Non-initiator cannot mark finished (403); initiator marks finished & releases bandwidth
+        self.assertEqual(
+            self.client.post(reverse('execution:mark_finished', args=[self.project.id])).status_code,
+            403,
+        )
+        self.client.force_login(self.initiator)
+        fin_res = self.client.post(reverse('execution:mark_finished', args=[self.project.id]))
+        self.assertRedirects(fin_res, reverse('execution:workspace', args=[self.project.id]))
+
+        self.client.force_login(self.member)
+        after_res = self.client.get(reverse('talents:profile_edit'))
+        self.assertEqual(after_res.context['committed_hours'], 0)
+        self.assertEqual(after_res.context['remaining_hours'], 15)
+

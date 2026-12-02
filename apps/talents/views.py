@@ -9,6 +9,7 @@ from django.utils.html import format_html_join
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.models import UserProfile
+from apps.projects.services import get_user_committed_hours
 from apps.talents.forms import AvailabilityForm, ProfileEditorForm, UserSkillForm
 from apps.talents.models import UserSkill
 from apps.talents.services import remove_user_skill, search_skills, upsert_user_skill
@@ -22,7 +23,7 @@ def _build_profile_context(
     skill_form=None,
 ):
     profile, _ = UserProfile.objects.get_or_create(user=user)
-    committed_hours = 0
+    committed_hours = get_user_committed_hours(user)
     return {
         'profile': profile,
         'profile_form': profile_form or ProfileEditorForm(instance=profile),
