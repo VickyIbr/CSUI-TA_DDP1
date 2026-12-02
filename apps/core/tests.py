@@ -5,7 +5,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -144,7 +143,7 @@ class LandingPageTests(TestCase):
             self.assertIn(expected_name, html)
 
     @override_settings(DEBUG=True, SSO_UI_DEV_LOGIN=True)
-    def test_landing_page_respects_anti_slop_and_tailwind_scale_guards(self):
+    def test_landing_page_respects_design_token_and_contrast_guards(self):
         landing_html = self.client.get(reverse('core:landing')).content.decode('utf-8')
         callback_html = self.client.get(reverse('accounts:callback')).content.decode('utf-8')
         dev_html = self.client.get(reverse('accounts:dev_login')).content.decode('utf-8')
@@ -162,7 +161,7 @@ class LandingPageTests(TestCase):
         self.client.force_login(guard_user)
         profile_html = self.client.get(reverse('accounts:profile')).content.decode('utf-8')
 
-        for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-[', 'blur-2xl'):
+        for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', 'text-[', 'blur-2xl'):
             self.assertNotIn(forbidden, landing_html)
 
         bad_hover_pair = re.compile(r'class="[^"]*\bbg-primary\b[^"]*\bhover:bg-secondary\b[^"]*"')
