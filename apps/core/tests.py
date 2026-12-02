@@ -93,16 +93,21 @@ class LandingPageTests(TestCase):
 
         for expected in (
             'CampuMatch',
-            'Universitas Indonesia',
             'Masuk SSO UI',
             '/accounts/login/',
-            '#kategori',
-            '#fitur',
-            '#cara-kerja',
-            'role="tablist"',
+            'data-scroll-target="fitur"',
+            'data-scroll-target="cara-kerja"',
             ':aria-expanded',
         ):
             self.assertIn(expected, html)
+        self.assertNotIn('cm-text-shine', html)
+        self.assertNotIn('href="#fitur"', html)
+        self.assertNotIn('href="#cara-kerja"', html)
+        self.assertNotIn('/#fitur', html)
+        self.assertNotIn('/#cara-kerja', html)
+        self.assertNotIn('Universitas Indonesia', html)
+        self.assertNotIn('#kategori', html)
+        self.assertNotIn('Kategori Kolaborasi', html)
         self.assertNotIn('0 Proyek Terbuka', html)
         self.assertNotIn('authModalOpen', html)
         self.assertNotIn('Milestone Berikutnya', html)

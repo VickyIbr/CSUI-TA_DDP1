@@ -3,20 +3,18 @@
     <div class="max-w-md space-y-2">
       <div class="flex items-center gap-3">
         <span class="font-heading text-lg font-bold tracking-tight text-foreground">CampuMatch</span>
-        <span class="border-l border-border pl-3 text-sm font-medium text-muted-foreground">Universitas Indonesia</span>
       </div>
       <p class="text-sm leading-relaxed text-muted-foreground">
-        Platform kolaborasi lintas fakultas Universitas Indonesia untuk membentuk tim lomba, PKM, riset, startup, dan proyek sosial berbasis kecocokan skill dan kapasitas mingguan.
+        Platform kolaborasi lintas fakultas untuk membentuk tim lomba, riset, startup, dan proyek sosial berdasarkan kecocokan skill dan jam luang mingguan.
       </p>
     </div>
 
     <div class="flex flex-col gap-3 md:items-end">
       <nav aria-label="Tautan footer" class="flex flex-wrap gap-6 text-sm font-medium text-muted-foreground">
-        <a href="{% url 'core:landing' %}#kategori" class="inline-flex min-h-11 items-center transition-colors duration-200 hover:text-foreground">Kategori</a>
-        <a href="{% url 'core:landing' %}#fitur" class="inline-flex min-h-11 items-center transition-colors duration-200 hover:text-foreground">Fitur</a>
-        <a href="{% url 'core:landing' %}#cara-kerja" class="inline-flex min-h-11 items-center transition-colors duration-200 hover:text-foreground">Cara Kerja</a>
+        <a href="{% url 'core:landing' %}" data-scroll-target="fitur" class="inline-flex min-h-11 items-center transition-colors duration-200 hover:text-foreground">Fitur</a>
+        <a href="{% url 'core:landing' %}" data-scroll-target="cara-kerja" class="inline-flex min-h-11 items-center transition-colors duration-200 hover:text-foreground">Cara Kerja</a>
       </nav>
-      <p class="text-sm text-muted-foreground">&copy; 2026 CampuMatch, Universitas Indonesia.</p>
+      <p class="text-sm text-muted-foreground">&copy; 2026 CampuMatch.</p>
     </div>
   </div>
 </footer>
