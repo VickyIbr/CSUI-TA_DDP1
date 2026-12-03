@@ -1,20 +1,123 @@
 {% extends "base.html" %}
 
-{% block title %}Editor Portofolio — CampuMatch{% endblock %}
+{% block title %}Editor Portofolio | CampuMatch{% endblock %}
 
 {% block content %}
-<section class="mx-auto max-w-4xl px-4 py-8 space-y-6">
-  <header class="flex flex-wrap items-center justify-between gap-4">
-    <h1 class="text-2xl font-bold">Editor Portofolio Publik</h1>
-    {% if profile.slug %}
-    <a href="{% url 'public_profile' profile.slug %}" class="min-h-11 rounded border px-4 py-2">Lihat /@{{ profile.slug }}/</a>
-    {% endif %}
-  </header>
+<section class="py-10 sm:py-14">
+  <div class="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
+    <header class="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-1">
+        <p class="font-mono text-xs font-semibold uppercase tracking-wider text-secondary-text">Halaman Publik /@slug</p>
+        <h1 class="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Editor Portofolio Publik
+        </h1>
+        <p class="text-sm text-muted-foreground">
+          Pilih kartu profil standar atau unggah HTML/CSS kustom (maksimum 256 KB, disanitasi otomatis).
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <a
+          href="{% url 'talents:profile_edit' %}"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-surface"
+        >
+          Edit Handle &amp; Skill
+        </a>
+        {% if profile.slug %}
+        <a
+          href="{% url 'public_profile' profile.slug %}"
+          class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary shadow-subtle hover:bg-primary-press"
+        >
+          Lihat /@{{ profile.slug }}/
+        </a>
+        {% endif %}
+      </div>
+    </header>
 
-  <form method="post" enctype="multipart/form-data" class="space-y-4">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 font-semibold text-on-primary">Simpan Portofolio</button>
-  </form>
+    {% if not profile.slug %}
+    <div role="status" class="rounded-2xl border border-primary/40 bg-primary-tint px-5 py-4 text-sm font-medium text-accent">
+      Anda belum mengklaim handle publik. Atur kolom Handle Publik di <a href="{% url 'talents:profile_edit' %}" class="underline">Edit Profil</a> agar portofolio dapat diakses melalui /@handle/.
+    </div>
+    {% endif %}
+
+    <form
+      method="post"
+      enctype="multipart/form-data"
+      class="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-subtle sm:p-8"
+      x-data="{ selectedMode: '{{ form.mode.value|default:portfolio.mode }}' }"
+    >
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div role="alert" class="rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-3 text-sm font-medium text-tertiary-press">
+        {{ form.non_field_errors|join:", " }}
+      </div>
+      {% endif %}
+
+      <div class="space-y-1.5">
+        <label for="{{ form.mode.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+          Mode Tampilan Publik
+        </label>
+        <select
+          id="{{ form.mode.id_for_label }}"
+          name="{{ form.mode.html_name }}"
+          x-model="selectedMode"
+          class="min-h-12 w-full cursor-pointer rounded-xl border border-border bg-surface px-3 text-sm text-foreground focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+        >
+          {% for value, label in form.fields.mode.choices %}
+          <option value="{{ value }}" {% if form.mode.value == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {% if form.mode.errors %}
+        <p role="alert" class="text-xs font-medium text-tertiary-press">{{ form.mode.errors|join:", " }}</p>
+        {% endif %}
+      </div>
+
+      <div class="space-y-5" x-show="selectedMode === 'CUSTOM_HTML'">
+        <div class="rounded-xl border border-secondary/20 bg-secondary-tint px-4 py-3 text-xs text-secondary-text">
+          Untuk keamanan, seluruh tag skrip, event handler, form, dan impor eksternal dibersihkan di server (`nh3`), lalu dirender terisolasi di dalam iframe sandbox tanpa skrip.
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="{{ form.html_file.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+            Unggah Berkas index.html (Opsional, maks. 256 KB)
+          </label>
+          <input
+            id="{{ form.html_file.id_for_label }}"
+            name="{{ form.html_file.html_name }}"
+            type="file"
+            accept=".html,text/html"
+            class="min-h-12 w-full cursor-pointer rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-foreground"
+          >
+          {% if form.html_file.errors %}
+          <p role="alert" class="text-xs font-medium text-tertiary-press">{{ form.html_file.errors|join:", " }}</p>
+          {% endif %}
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="{{ form.raw_html.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+            Kode HTML/CSS Kustom
+          </label>
+          <textarea
+            id="{{ form.raw_html.id_for_label }}"
+            name="{{ form.raw_html.html_name }}"
+            rows="12"
+            placeholder="<section><h1>Halo</h1><p>Portofolio saya</p></section>"
+            class="w-full rounded-xl border border-border bg-surface p-4 font-mono text-xs text-foreground focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+          >{{ form.raw_html.value|default:'' }}</textarea>
+          {% if form.raw_html.errors %}
+          <p role="alert" class="text-xs font-medium text-tertiary-press">{{ form.raw_html.errors|join:", " }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <button
+          type="submit"
+          class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Simpan Portofolio
+        </button>
+      </div>
+    </form>
+  </div>
 </section>
 {% endblock %}

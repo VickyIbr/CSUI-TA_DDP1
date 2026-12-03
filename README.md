@@ -1,16 +1,17 @@
-# CampuMatch — Fasilkom UI
+# CampuMatch | Kolaborasi Lintas Fakultas
 
-Platform pencarian partner dan tim untuk lomba, hackathon, proyek mata kuliah, serta riset mahasiswa Fakultas Ilmu Komputer Universitas Indonesia (Fasilkom UI).
+Platform pencarian partner dan pembentukan tim lintas 18 fakultas untuk kompetisi, riset/PKM, startup, dan proyek sosial berbasis kecocokan keahlian, ketersediaan jam mingguan, dan evaluasi rekan tim.
 
 **Arsitektur & Tech Stack:**
-- **Backend:** Django (Modern Monolith)
-- **Styling:** Tailwind CSS via `django-tailwind-cli` (standalone binary, tanpa Node.js/npm)
-- **Interaktivitas:** HTMX & Alpine.js (via CDN)
+- **Backend:** Django 6.1.3 (Monolith modular: `core`, `accounts`, `talents`, `projects`, `execution`, `portfolio`)
+- **Styling:** Tailwind CSS v4 via `django-tailwind-cli` (standalone binary, tanpa Node.js/npm)
+- **Interaktivitas:** HTMX 2.0.4 & Alpine.js 3.14.9
+- **Keamanan Portofolio:** `nh3` HTML5/CSS sanitization + strict `<iframe sandbox="" srcdoc="...">` isolation
 
 ---
 
 ## Prasyarat
-* [Python](https://www.python.org/downloads/) (disarankan versi 3.10 ke atas)
+* [Python](https://www.python.org/downloads/) 3.12+
 * [Git](https://git-scm.com/)
 
 ---
@@ -51,9 +52,10 @@ Salin template environment variable menjadi `.env` (sesuaikan bila diperlukan):
   cp .env.example .env
   ```
 
-### 3. Migrasi Database & Menjalankan Project
+### 3. Migrasi Database, Seed Keahlian & Menjalankan Project
 ```bash
 python manage.py migrate
+python manage.py seed_skills
 python manage.py tailwind runserver
 ```
 
@@ -65,14 +67,13 @@ Buka browser dan akses `http://127.0.0.1:8000/`.
 
 ## 2. Menjalankan Proyek (Jika Sudah Pernah Clone)
 
-Jika sudah pernah melakukan setup di atas sebelumnya dan ingin melanjutkan pengerjaan:
-
 ### 1. Pull Updated Repository & Sync Dependency
 ```powershell
 git pull origin main
 venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py seed_skills
 ```
 *(Untuk macOS/Linux gunakan `source venv/bin/activate`.)*
 
@@ -102,8 +103,8 @@ deactivate
 ## Struktur Folder Proyek
 ```text
 ├── config/       # Konfigurasi proyek Django (settings, urls, wsgi/asgi)
-├── apps/         # Django apps modular (saat ini: apps/core)
-├── templates/    # HTML templates terpusat (base.html, partials/, core/)
+├── apps/         # Aplikasi modular (core, accounts, talents, projects, execution, portfolio)
+├── templates/    # HTML templates terpusat (base.html, partials/, accounts/, core/, talents/, projects/, execution/, portfolio/)
 ├── tailwind/     # Source CSS Tailwind (tailwind/input.css)
 └── static/       # Static assets & hasil compile CSS (static/css/tailwind.css)
 ```

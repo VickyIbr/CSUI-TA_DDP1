@@ -41,19 +41,23 @@
       <div class="cm-enter cm-delay-2 flex flex-wrap items-center gap-3 pt-2">
         {% if request.user.is_authenticated %}
           <a
+            href="{% url 'projects:list' %}"
+            class="cm-btn-sheen inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-on-primary shadow-subtle transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-press active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Jelajahi Proyek</a>
+          <a
             href="{% url 'accounts:profile' %}"
-            class="cm-btn-sheen inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-on-primary shadow-subtle transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-press active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground transition-all duration-200 hover:bg-surface active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >Buka Profil Saya</a>
         {% else %}
           <a
             href="{% url 'accounts:login' %}"
-            class="cm-btn-sheen inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-on-primary shadow-subtle transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-press active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            class="cm-btn-sheen inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-on-primary shadow-subtle transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-press active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >Masuk dengan SSO UI</a>
         {% endif %}
         <a
           href="{% url 'core:landing' %}"
           data-scroll-target="cara-kerja"
-          class="inline-flex min-h-12 items-center justify-center rounded-full bg-muted px-6 text-sm font-semibold text-foreground transition-all duration-200 hover:bg-border/60 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full bg-muted px-6 text-sm font-semibold text-foreground transition-all duration-200 hover:bg-border/60 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >Lihat Alurnya</a>
       </div>
     </div>
@@ -227,13 +231,17 @@
       <div class="relative z-10 flex flex-wrap items-center gap-3">
         {% if request.user.is_authenticated %}
         <a
+          href="{% url 'projects:list' %}"
+          class="cm-btn-sheen inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-on-primary transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-press active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >Jelajahi Proyek</a>
+        <a
           href="{% url 'accounts:profile' %}"
-          class="cm-btn-sheen inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-on-primary transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-press active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-on-ink/30 px-6 text-sm font-semibold text-on-ink transition-all duration-200 hover:bg-white/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >Buka Profil Saya</a>
         {% else %}
         <a
           href="{% url 'accounts:login' %}"
-          class="cm-btn-sheen inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-on-primary transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-press active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="cm-btn-sheen inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-on-primary transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-press active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >Masuk dengan SSO UI</a>
         {% endif %}
       </div>

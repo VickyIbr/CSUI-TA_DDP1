@@ -11,31 +11,63 @@
         <h1 class="mt-2 font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           {% if profile %}{{ profile.full_name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}
         </h1>
-        <p class="mt-1 text-sm text-muted-foreground">@{{ request.user.username }}</p>
+        <p class="mt-1 font-mono text-sm text-muted-foreground">@{{ request.user.username }}</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
-        <form method="post" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <button
-            type="submit"
-            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >Keluar</button>
-        </form>
-        <form method="post" action="{% url 'accounts:logout' %}">
-          {% csrf_token %}
-          <input type="hidden" name="cas_logout" value="1">
-          <button
-            type="submit"
-            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >Keluar dari SSO UI</button>
-        </form>
+        <a
+          href="{% url 'talents:profile_edit' %}"
+          class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Edit Profil &amp; Keahlian
+        </a>
+        <a
+          href="{% url 'portfolio:editor' %}"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Kelola Portofolio
+        </a>
+        {% if profile and profile.slug %}
+        <a
+          href="{% url 'public_profile' profile.slug %}"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-secondary/25 bg-secondary-tint px-4 text-sm font-semibold text-secondary-text transition-colors hover:bg-secondary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          /@{{ profile.slug }}/
+        </a>
+        {% endif %}
       </div>
     </div>
 
-    <div class="overflow-hidden rounded-lg border border-border bg-card">
+    {% if profile %}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="rounded-2xl border border-border bg-surface p-5 shadow-subtle">
+        <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Ketersediaan Mingguan</p>
+        <p class="mt-2 font-mono text-2xl font-bold text-foreground">{{ profile.weekly_available_hours }} jam/minggu</p>
+        <p class="mt-1 text-sm text-muted-foreground">
+          {% if profile.busy_notes %}{{ profile.busy_notes }}{% else %}Belum ada catatan jadwal sibuk.{% endif %}
+        </p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-5 shadow-subtle">
+        <p class="text-xs font-medium uppercase tracking-wider text-muted-foreground">Reputasi Kolaborasi (S_rep)</p>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="font-mono text-2xl font-bold text-foreground">{{ profile.s_rep }}</span>
+          {% if profile.review_count == 0 %}
+          <span class="inline-flex rounded-full border border-primary/40 bg-primary-tint px-3 py-1 text-xs font-semibold text-accent">
+            Belum ada ulasan
+          </span>
+          {% else %}
+          <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            {{ profile.review_count }} ulasan rekan tim
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="overflow-hidden rounded-2xl border border-border bg-card shadow-subtle">
       <div class="border-b border-border bg-muted px-6 py-3">
-        <h2 class="font-heading text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 class="font-heading text-sm font-semibold uppercase tracking-wider text-foreground">
           Informasi Akademik &amp; Akun
         </h2>
       </div>
@@ -53,7 +85,7 @@
 
         <div class="border-b border-border p-6 sm:border-r">
           <dt class="text-xs font-medium uppercase tracking-wider text-muted-foreground">NPM / NIP</dt>
-          <dd class="mt-1.5 text-base font-medium text-card-foreground">
+          <dd class="mt-1.5 font-mono text-base font-medium text-card-foreground">
             {% if profile %}{{ profile.npm|default:profile.nip|default:"-" }}{% else %}-{% endif %}
           </dd>
         </div>
@@ -93,6 +125,27 @@
           </dd>
         </div>
       </dl>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-5">
+      <p class="text-sm text-muted-foreground">Sesi aktif menggunakan autentikasi SSO UI.</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button
+            type="submit"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Keluar</button>
+        </form>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <input type="hidden" name="cas_logout" value="1">
+          <button
+            type="submit"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-tertiary px-4 text-sm font-semibold text-on-tertiary transition-colors duration-200 hover:bg-tertiary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Keluar dari SSO UI</button>
+        </form>
+      </div>
     </div>
   </div>
 </section>

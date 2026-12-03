@@ -1,31 +1,150 @@
 <div id="role-list" class="space-y-4">
   {% if role_error %}
-  <div role="alert" class="text-sm text-red-700">{{ role_error }}</div>
+  <div role="alert" class="rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-3 text-sm font-medium text-tertiary-press">
+    {{ role_error }}
+  </div>
   {% endif %}
+
   {% for role in roles %}
-  <article class="rounded border p-4 space-y-2">
-    <div class="flex items-center justify-between gap-2">
-      <h3 class="font-semibold">{{ role.title }} ({{ role.filled_slots|default:0 }}/{{ role.slots }} slot)</h3>
-      <span class="text-sm">{{ role.min_hours_per_week }} jam/minggu</span>
+  <article class="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-subtle" x-data="{ applyOpen: false }">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="space-y-1">
+        <h3 class="font-heading text-lg font-semibold text-card-foreground">{{ role.title }}</h3>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="inline-flex rounded-full border border-secondary/20 bg-secondary-tint px-2.5 py-1 font-mono font-semibold text-secondary-text">
+            {{ role.filled_slots|default:0 }}/{{ role.slots }} slot terisi
+          </span>
+          <span class="inline-flex rounded-full border border-border bg-muted px-2.5 py-1 font-mono font-medium text-foreground">
+            {{ role.min_hours_per_week }} jam/minggu
+          </span>
+          <span class="inline-flex rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-muted-foreground">
+            Bobot {{ role.weight_skill }}/{{ role.weight_availability }}/{{ role.weight_reputation }}
+          </span>
+        </div>
+      </div>
+
+      {% if user_can_apply and my_match_scores %}
+        {% for rid, score in my_match_scores.items %}
+          {% if rid == role.id %}
+          <div class="rounded-xl border border-primary/40 bg-primary-tint px-3.5 py-2 text-right">
+            <p class="text-xs font-medium text-accent">Kecocokan Anda</p>
+            <p class="font-mono text-lg font-bold text-foreground">{{ score.total_score }}%</p>
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
     </div>
-    {% if user_can_apply and my_match_scores %}
-    <p class="text-sm">Skor kecocokan tersedia.</p>
+
+    {% if role.target_faculty_codes %}
+    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+      <span class="font-medium text-muted-foreground">Target fakultas:</span>
+      {% for code in role.target_faculty_codes %}
+      <span class="rounded-full border border-border bg-surface px-2.5 py-0.5 font-medium text-foreground">{{ code }}</span>
+      {% endfor %}
+    </div>
     {% endif %}
-    {% if is_initiator %}
+
+    {% if role.role_skills.all %}
+    <div class="flex flex-wrap gap-2">
+      {% for rs in role.role_skills.all %}
+      <span class="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground">
+        {{ rs.skill.name }} (Min {{ rs.min_proficiency }}/5, {{ rs.get_requirement_type_display }})
+      </span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+      {% if user_can_apply and role.filled_slots < role.slots %}
+      <button
+        type="button"
+        @click="applyOpen = !applyOpen"
+        :aria-expanded="applyOpen"
+        class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        Lamar Peran Ini
+      </button>
+      {% elif project.state == 'OPEN_RECRUITMENT' and role.filled_slots >= role.slots %}
+      <span class="inline-flex min-h-11 items-center rounded-xl border border-border bg-muted px-4 py-2 text-xs font-semibold text-foreground">
+        Slot Sudah Penuh
+      </span>
+      {% endif %}
+
+      {% if is_initiator %}
+      <button
+        type="button"
+        hx-get="{% url 'projects:role_matches' role.id %}"
+        hx-target="#candidate-matches-{{ role.id }}"
+        hx-swap="outerHTML"
+        hx-indicator="#match-loading-{{ role.id }}"
+        class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-secondary px-4 py-2 text-sm font-semibold text-on-secondary transition-colors hover:bg-secondary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        Lihat Kandidat Cocok
+      </button>
+      <span id="match-loading-{{ role.id }}" class="htmx-indicator text-xs text-muted-foreground">Memuat kandidat...</span>
+
+      <form
+        method="post"
+        action="{% url 'projects:role_delete' project.id role.id %}"
+        hx-post="{% url 'projects:role_delete' project.id role.id %}"
+        hx-target="#role-list"
+        hx-swap="outerHTML"
+      >
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-2 text-xs font-semibold text-tertiary-press transition-colors hover:bg-tertiary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Hapus Peran
+        </button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if user_can_apply and role.filled_slots < role.slots %}
     <form
+      x-show="applyOpen"
+      x-cloak
       method="post"
-      action="{% url 'projects:role_delete' project.id role.id %}"
-      hx-post="{% url 'projects:role_delete' project.id role.id %}"
-      hx-target="#role-list"
-      hx-swap="outerHTML"
+      action="{% url 'projects:apply' role.id %}"
+      class="space-y-3 rounded-xl border border-border bg-surface p-4"
     >
       {% csrf_token %}
-      <button type="submit" class="min-h-11 px-3 py-1 text-sm text-red-700">Hapus Peran</button>
+      <div class="space-y-1.5">
+        <label for="pitch-{{ role.id }}" class="block cursor-pointer text-sm font-medium text-foreground">
+          Pengantar Singkat / Pitch (Opsional)
+        </label>
+        <textarea
+          id="pitch-{{ role.id }}"
+          name="pitch"
+          rows="2"
+          placeholder="Jelaskan pengalaman relevan atau ketersediaan Anda untuk peran ini"
+          class="min-h-12 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+        ></textarea>
+      </div>
+      <div class="flex gap-2">
+        <button
+          type="submit"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-press"
+        >
+          Kirim Lamaran
+        </button>
+        <button
+          type="button"
+          @click="applyOpen = false"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-muted"
+        >
+          Tutup
+        </button>
+      </div>
     </form>
     {% endif %}
+
     <div id="candidate-matches-{{ role.id }}"></div>
   </article>
   {% empty %}
-  <p>Belum ada peran yang ditambahkan.</p>
+  <div class="rounded-2xl border border-dashed border-border bg-surface p-6 text-sm text-muted-foreground">
+    Belum ada peran terbuka. Tambahkan minimal satu peran dengan slot >= 1 agar proyek dapat dipublikasikan.
+  </div>
   {% endfor %}
 </div>

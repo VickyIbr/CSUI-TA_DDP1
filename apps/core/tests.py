@@ -1,18 +1,28 @@
 import os
 import re
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from django.utils.formats import localize
 
 from apps.accounts.cas import CasUser
 from apps.accounts.org_mapper import map_org_code
 from apps.accounts.services import sync_sso_user
-from apps.projects.models import Project, ProjectState
-from apps.talents.models import Skill
+from apps.execution.models import Milestone
+from apps.projects.models import (
+    Project,
+    ProjectApplication,
+    ProjectCategory,
+    ProjectRole,
+    ProjectState,
+)
+from apps.talents.models import Skill, SkillCategory
 from config.settings import _env_bool, _env_list, _load_dotenv
 
 
@@ -260,3 +270,171 @@ class LandingPageContextTests(TestCase):
         self.assertEqual(admin_res.status_code, 200)
         self.assertIsNone(admin_res.context['user_profile'])
         self.assertFalse(admin_res.context['is_student_user'])
+
+
+class CampuMatchEndToEndFlowTests(TestCase):
+    def test_cross_faculty_project_lifecycle_execution_review_and_public_portfolio(self):
+        call_command('seed_skills')
+
+        initiator = sync_sso_user(
+            CasUser(
+                username='e2e.init',
+                nama='Inisiator Fasilkom',
+                npm='2306900001',
+                role='mahasiswa',
+                kd_org='01.00.12.01',
+                org=map_org_code('01.00.12.01'),
+            )
+        )
+        contributor = sync_sso_user(
+            CasUser(
+                username='e2e.feb',
+                nama='Kontributor FEB',
+                npm='2306900002',
+                role='mahasiswa',
+                kd_org='01.00.05.01',
+                org=map_org_code('01.00.05.01'),
+            )
+        )
+
+        # 2. Contributor claims slug, adds canonical skill, and sets 15h/week availability
+        self.client.force_login(contributor)
+        self.client.post(
+            reverse('talents:profile_edit'),
+            {
+                'slug': 'kontributor_feb',
+                'display_name': 'Kontributor FEB',
+                'headline': 'Analisis Bisnis & Strategi',
+                'bio': 'Fokus riset dan produk lintas fakultas.',
+            },
+        )
+        self.client.post(
+            reverse('talents:availability_update'),
+            {'weekly_available_hours': 15, 'busy_notes': 'Kosong Selasa & Jumat'},
+        )
+        skill_res = self.client.post(
+            reverse('talents:skill_add'),
+            {
+                'skill_name': 'Python',
+                'category': SkillCategory.TECH,
+                'proficiency': 4,
+            },
+            HTTP_HX_REQUEST='true',
+        )
+        self.assertEqual(skill_res.status_code, 200)
+
+        # 3. Initiator creates charter, adds multi-slot role (6h/week), and publishes
+        self.client.force_login(initiator)
+        self.client.post(
+            reverse('projects:create'),
+            {
+                'title': 'Platform Riset E2E UI',
+                'category': ProjectCategory.PKM_RESEARCH,
+                'problem_statement': 'Integrasi data riset lintas fakultas.',
+                'target_output': 'Laporan & Prototipe Web',
+            },
+        )
+        project = Project.objects.get(title='Platform Riset E2E UI')
+        self.client.post(
+            reverse('projects:role_add', args=[project.id]),
+            {
+                'title': 'Business & Data Analyst',
+                'slots': 2,
+                'min_hours_per_week': 6,
+                'weight_skill': 50,
+                'weight_availability': 30,
+                'weight_reputation': 20,
+                'target_faculty_codes_input': 'FEB',
+            },
+        )
+        role = ProjectRole.objects.get(project=project)
+        self.client.post(reverse('projects:transition', args=[project.id]), {'action': 'publish'})
+
+        # 4. Matching scores contributor; contributor applies -> initiator accepts -> closes recruitment
+        matches_res = self.client.get(reverse('projects:role_matches', args=[role.id]))
+        self.assertEqual(matches_res.status_code, 200)
+        self.assertContains(matches_res, 'Kontributor FEB')
+
+        self.client.force_login(contributor)
+        self.client.post(reverse('projects:apply', args=[role.id]), {'pitch': 'Siap bantu analisis.'})
+        application = ProjectApplication.objects.get(role=role, applicant=contributor)
+
+        self.client.force_login(initiator)
+        self.client.post(
+            reverse('projects:decide_application', args=[application.id]),
+            {'decision': 'accept'},
+        )
+        self.client.post(reverse('projects:transition', args=[project.id]), {'action': 'close'})
+        project.refresh_from_db()
+        self.assertEqual(project.state, ProjectState.CLOSED_RECRUITMENT)
+
+        self.client.force_login(contributor)
+        talent_during = self.client.get(reverse('talents:profile_edit'))
+        self.assertEqual(talent_during.context['committed_hours'], 6)
+        self.assertEqual(talent_during.context['remaining_hours'], 9)
+
+        # 5. Execution: HTMX milestone create/toggle, open review, 360 double-blind reveal, mark finished
+        ws_res = self.client.get(reverse('execution:workspace', args=[project.id]))
+        self.assertEqual(ws_res.status_code, 200)
+        ws_html = ws_res.content.decode('utf-8')
+
+        ms_res = self.client.post(
+            reverse('execution:milestone_create', args=[project.id]),
+            {'title': 'Rilis MVP v1'},
+            HTTP_HX_REQUEST='true',
+        )
+        self.assertEqual(ms_res.status_code, 200)
+        milestone = Milestone.objects.get(project=project, title='Rilis MVP v1')
+        self.client.post(
+            reverse('execution:milestone_toggle', args=[milestone.id]),
+            HTTP_HX_REQUEST='true',
+        )
+        milestone.refresh_from_db()
+        self.assertTrue(milestone.is_done)
+
+        self.client.force_login(initiator)
+        self.client.post(reverse('execution:open_review', args=[project.id]))
+        self.client.post(
+            reverse('execution:peer_review_submit', args=[project.id]),
+            {'reviewee_id': contributor.id, 'reliability': 5, 'communication': 4, 'contribution': 5},
+        )
+        self.client.force_login(contributor)
+        self.client.post(
+            reverse('execution:peer_review_submit', args=[project.id]),
+            {'reviewee_id': initiator.id, 'reliability': 4, 'communication': 5, 'contribution': 5},
+        )
+
+        contributor.profile.refresh_from_db()
+        initiator.profile.refresh_from_db()
+        self.assertEqual(contributor.profile.review_count, 1)
+        self.assertEqual(contributor.profile.s_rep, Decimal('4.67'))
+        self.assertEqual(initiator.profile.review_count, 1)
+        self.assertEqual(initiator.profile.s_rep, Decimal('4.67'))
+
+        self.client.force_login(initiator)
+        self.client.post(reverse('execution:mark_finished', args=[project.id]))
+
+        self.client.force_login(contributor)
+        talent_after = self.client.get(reverse('talents:profile_edit'))
+        self.assertEqual(talent_after.context['committed_hours'], 0)
+        self.assertEqual(talent_after.context['remaining_hours'], 15)
+
+        editor_html = self.client.get(reverse('portfolio:editor')).content.decode('utf-8')
+        self.client.logout()
+
+        # 6. Anonymous public /@slug/ renders verified badge, updated S_rep, and respects UI guards
+        pub_res = self.client.get(reverse('public_profile', args=['kontributor_feb']))
+        self.assertEqual(pub_res.status_code, 200)
+        pub_html = pub_res.content.decode('utf-8')
+        self.assertIn('Platform Riset E2E UI', pub_html)
+        self.assertIn(localize(Decimal('4.67')), pub_html)
+        self.assertIn('1 ulasan', pub_html)
+
+        bad_hover_pair = re.compile(r'class="[^"]*\bbg-primary\b[^"]*\bhover:bg-secondary\b[^"]*"')
+        for html in (ws_html, editor_html, pub_html):
+            for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-[', '—'):
+                self.assertNotIn(forbidden, html)
+            self.assertIsNone(bad_hover_pair.search(html))
+            self.assertIn('min-h-11', html)
+            self.assertIn('cursor-pointer', html)
+

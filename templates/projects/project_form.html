@@ -1,14 +1,132 @@
 {% extends "base.html" %}
 
-{% block title %}{% if project %}Edit Proyek{% else %}Buat Proyek Baru{% endif %} — CampuMatch{% endblock %}
+{% block title %}{% if project %}Edit Proyek{% else %}Buat Proyek Baru{% endif %} | CampuMatch{% endblock %}
 
 {% block content %}
-<section class="mx-auto max-w-3xl px-4 py-8 space-y-6">
-  <h1 class="text-2xl font-bold">{% if project %}Edit Piagam Proyek{% else %}Buat Piagam Proyek Baru{% endif %}</h1>
-  <form method="post" class="space-y-4">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="min-h-11 rounded px-4 py-2 font-semibold bg-primary text-on-primary">Simpan</button>
-  </form>
+<section class="py-10 sm:py-14">
+  <div class="mx-auto max-w-3xl space-y-6 px-4 sm:px-6 lg:px-8">
+    <header class="space-y-1 border-b border-border pb-5">
+      <p class="font-mono text-xs font-semibold uppercase tracking-wider text-secondary-text">Piagam Proyek</p>
+      <h1 class="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        {% if project %}Edit Piagam: {{ project.title }}{% else %}Buat Piagam Proyek Baru{% endif %}
+      </h1>
+      <p class="text-sm text-muted-foreground">
+        Definisikan tujuan, kategori, masalah, dan target luaran proyek sebelum menambahkan slot peran tim.
+      </p>
+    </header>
+
+    <form method="post" class="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-subtle sm:p-8">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div role="alert" class="rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-3 text-sm font-medium text-tertiary-press">
+        {{ form.non_field_errors|join:", " }}
+      </div>
+      {% endif %}
+
+      <div class="space-y-1.5">
+        <label for="{{ form.title.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+          Judul Proyek
+        </label>
+        <input
+          id="{{ form.title.id_for_label }}"
+          name="{{ form.title.html_name }}"
+          type="text"
+          value="{{ form.title.value|default:'' }}"
+          required
+          placeholder="Contoh: Aplikasi Deteksi Kualitas Udara Kampus"
+          class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+        >
+        {% if form.title.errors %}
+        <p role="alert" class="text-xs font-medium text-tertiary-press">{{ form.title.errors|join:", " }}</p>
+        {% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="space-y-1.5">
+          <label for="{{ form.category.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+            Kategori Proyek
+          </label>
+          <select
+            id="{{ form.category.id_for_label }}"
+            name="{{ form.category.html_name }}"
+            class="min-h-12 w-full cursor-pointer rounded-xl border border-border bg-surface px-3 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+          >
+            {% for value, label in form.fields.category.choices %}
+            <option value="{{ value }}" {% if form.category.value == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          {% if form.category.errors %}
+          <p role="alert" class="text-xs font-medium text-tertiary-press">{{ form.category.errors|join:", " }}</p>
+          {% endif %}
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="{{ form.target_end_date.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+            Target Tanggal Selesai (Opsional)
+          </label>
+          <input
+            id="{{ form.target_end_date.id_for_label }}"
+            name="{{ form.target_end_date.html_name }}"
+            type="date"
+            value="{{ form.target_end_date.value|default:'' }}"
+            class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 font-mono text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+          >
+          {% if form.target_end_date.errors %}
+          <p role="alert" class="text-xs font-medium text-tertiary-press">{{ form.target_end_date.errors|join:", " }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="{{ form.problem_statement.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+          Rumusan Masalah &amp; Konteks Kolaborasi
+        </label>
+        <textarea
+          id="{{ form.problem_statement.id_for_label }}"
+          name="{{ form.problem_statement.html_name }}"
+          rows="4"
+          required
+          placeholder="Jelaskan masalah yang ingin diselesaikan dan peran lintas fakultas yang dibutuhkan"
+          class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+        >{{ form.problem_statement.value|default:'' }}</textarea>
+        {% if form.problem_statement.errors %}
+        <p role="alert" class="text-xs font-medium text-tertiary-press">{{ form.problem_statement.errors|join:", " }}</p>
+        {% endif %}
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="{{ form.target_output.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+          Target Luaran
+        </label>
+        <input
+          id="{{ form.target_output.id_for_label }}"
+          name="{{ form.target_output.html_name }}"
+          type="text"
+          value="{{ form.target_output.value|default:'' }}"
+          required
+          placeholder="Contoh: Proposal PKM-KC, Prototipe Web, atau Karya Lomba Gemastik"
+          class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+        >
+        {% if form.target_output.errors %}
+        <p role="alert" class="text-xs font-medium text-tertiary-press">{{ form.target_output.errors|join:", " }}</p>
+        {% endif %}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <button
+          type="submit"
+          class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {% if project %}Simpan Perubahan{% else %}Buat Piagam Proyek{% endif %}
+        </button>
+        <a
+          href="{% if project %}{% url 'projects:detail' project.id %}{% else %}{% url 'projects:list' %}{% endif %}"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Batal
+        </a>
+      </div>
+    </form>
+  </div>
 </section>
 {% endblock %}
