@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -265,4 +267,31 @@ class ProjectViewsTests(TestCase):
         del_res = self.client.post(reverse('projects:delete', args=[project.id]))
         self.assertRedirects(del_res, reverse('projects:list'))
         self.assertFalse(Project.objects.filter(id=project.id).exists())
+
+    def test_projects_templates_respect_ui_and_contrast_guards(self):
+        project = Project.objects.create(
+            initiator=self.initiator,
+            title='Proyek Guard UI',
+            category=ProjectCategory.PKM_RESEARCH,
+            problem_statement='Guard template.',
+            target_output='Publikasi',
+        )
+        ProjectRole.objects.create(project=project, title='Peneliti', slots=1, min_hours_per_week=5)
+        publish_project(project, self.initiator)
+
+        self.client.force_login(self.initiator)
+        html_pages = [
+            self.client.get(reverse('projects:list')).content.decode('utf-8'),
+            self.client.get(reverse('projects:create')).content.decode('utf-8'),
+            self.client.get(reverse('projects:detail', args=[project.id])).content.decode('utf-8'),
+            self.client.get(reverse('projects:my_recruitment')).content.decode('utf-8'),
+        ]
+        bad_hover_pair = re.compile(r'class="[^"]*\bbg-primary\b[^"]*\bhover:bg-secondary\b[^"]*"')
+        for html in html_pages:
+            for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-[', '—'):
+                self.assertNotIn(forbidden, html)
+            self.assertIsNone(bad_hover_pair.search(html))
+            self.assertIn('min-h-11', html)
+            self.assertIn('cursor-pointer', html)
+
 
