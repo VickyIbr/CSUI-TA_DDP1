@@ -1,102 +1,398 @@
 {% extends "base.html" %}
 
-{% block title %}{{ project.title }} — CampuMatch{% endblock %}
+{% block title %}{{ project.title }} | CampuMatch{% endblock %}
 
 {% block content %}
-<section class="mx-auto max-w-5xl px-4 py-8 space-y-8">
-  <header class="space-y-2">
-    <h1 class="text-2xl font-bold">{{ project.title }}</h1>
-    <p>{{ project.get_category_display }} — {{ project.get_state_display }}</p>
-    <p>{{ project.problem_statement }}</p>
-    <p>Target luaran: {{ project.target_output }}</p>
-  </header>
+<section class="py-10 sm:py-14">
+  <div class="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
+    <div class="rounded-2xl border border-border bg-card p-6 shadow-subtle sm:p-8">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            {% if project.state == 'OPEN_RECRUITMENT' %}
+            <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              {{ project.get_state_display }}
+            </span>
+            {% elif project.state == 'DRAFT' %}
+            <span class="inline-flex rounded-full border border-primary/40 bg-primary-tint px-3 py-1 text-xs font-semibold text-accent">
+              {{ project.get_state_display }}
+            </span>
+            {% else %}
+            <span class="inline-flex rounded-full border border-secondary/20 bg-secondary-tint px-3 py-1 text-xs font-semibold text-secondary-text">
+              {{ project.get_state_display }}
+            </span>
+            {% endif %}
+            <span class="inline-flex rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground">
+              {{ project.get_category_display }}
+            </span>
+            {% if project.is_work_finished %}
+            <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              Pekerjaan Selesai
+            </span>
+            {% endif %}
+          </div>
 
-  {% if is_initiator %}
-  <div class="flex flex-wrap gap-3">
-    <a href="{% url 'projects:edit' project.id %}" class="min-h-11 rounded border px-4 py-2">Edit Proyek</a>
-    {% if project.state == 'DRAFT' %}
-    <form method="post" action="{% url 'projects:transition' project.id %}">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="publish">
-      <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Publikasikan</button>
-    </form>
-    {% elif project.state == 'OPEN_RECRUITMENT' %}
-    <form method="post" action="{% url 'projects:transition' project.id %}">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="close">
-      <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Tutup Rekrutmen</button>
-    </form>
-    {% elif project.state == 'CLOSED_RECRUITMENT' and not project.is_work_finished %}
-    <form method="post" action="{% url 'projects:transition' project.id %}">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="reopen">
-      <button type="submit" class="min-h-11 rounded border px-4 py-2">Buka Rekrutmen Kembali</button>
-    </form>
-    {% endif %}
-    <form method="post" action="{% url 'projects:delete' project.id %}">
-      {% csrf_token %}
-      <button type="submit" class="min-h-11 rounded border px-4 py-2 text-red-700">Hapus Proyek</button>
-    </form>
+          <h1 class="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {{ project.title }}
+          </h1>
+          <p class="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            {{ project.problem_statement }}
+          </p>
+          <div class="flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <span>Target luaran: <strong class="font-medium text-foreground">{{ project.target_output }}</strong></span>
+            {% if project.target_end_date %}
+            <span>Target selesai: <strong class="font-mono font-medium text-foreground">{{ project.target_end_date|date:"Y-m-d" }}</strong></span>
+            {% endif %}
+            <span>Inisiator: <strong class="font-medium text-foreground">{{ project.initiator.get_full_name|default:project.initiator.username }}</strong></span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          {% if project.state == 'CLOSED_RECRUITMENT' %}
+            {% if is_initiator or is_member %}
+            <a
+              href="{% url 'execution:workspace' project.id %}"
+              class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Buka Ruang Eksekusi
+            </a>
+            {% endif %}
+          {% endif %}
+
+          {% if is_initiator %}
+            <a
+              href="{% url 'projects:edit' project.id %}"
+              class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Edit Piagam
+            </a>
+
+            {% if project.state == 'DRAFT' %}
+            <form method="post" action="{% url 'projects:transition' project.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="publish">
+              <button
+                type="submit"
+                class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Publikasikan
+              </button>
+            </form>
+            {% elif project.state == 'OPEN_RECRUITMENT' %}
+            <form method="post" action="{% url 'projects:transition' project.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="close">
+              <button
+                type="submit"
+                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-secondary px-5 py-2 text-sm font-semibold text-on-secondary transition-colors hover:bg-secondary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Tutup Rekrutmen
+              </button>
+            </form>
+            {% elif project.state == 'CLOSED_RECRUITMENT' and not project.is_work_finished %}
+            <form method="post" action="{% url 'projects:transition' project.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reopen">
+              <button
+                type="submit"
+                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Buka Rekrutmen Kembali
+              </button>
+            </form>
+            {% endif %}
+
+            {% if project.state == 'DRAFT' or project.state == 'OPEN_RECRUITMENT' and not memberships %}
+            <form method="post" action="{% url 'projects:delete' project.id %}">
+              {% csrf_token %}
+              <button
+                type="submit"
+                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-2 text-sm font-semibold text-tertiary-press transition-colors hover:bg-tertiary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Hapus Proyek
+              </button>
+            </form>
+            {% endif %}
+          {% elif is_member %}
+          <form method="post" action="{% url 'projects:leave' project.id %}">
+            {% csrf_token %}
+            <button
+              type="submit"
+              class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-2 text-sm font-semibold text-tertiary-press transition-colors hover:bg-tertiary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Keluar dari Proyek
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div class="space-y-6 lg:col-span-7">
+        <div class="flex items-center justify-between">
+          <h2 class="font-heading text-xl font-semibold text-foreground">Peran &amp; Slot Tim</h2>
+          <span class="font-mono text-xs font-medium text-muted-foreground">{{ roles|length }} peran</span>
+        </div>
+
+        {% include "projects/partials/role_list.html" %}
+
+        {% if is_initiator %}
+        <section
+          class="rounded-2xl border border-border bg-surface p-6 shadow-subtle"
+          x-data="{
+            ws: Number({{ role_form.weight_skill.value|default:50 }}),
+            wa: Number({{ role_form.weight_availability.value|default:30 }}),
+            wr: Number({{ role_form.weight_reputation.value|default:20 }})
+          }"
+        >
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-heading text-lg font-semibold text-foreground">Tambah Peran Baru</h3>
+            <span
+              class="rounded-full px-3 py-1 font-mono text-xs font-semibold"
+              :class="(ws + wa + wr) === 100 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-tertiary-tint text-tertiary-press border border-tertiary/30'"
+              x-text="'Total bobot: ' + (ws + wa + wr) + '%'"
+            ></span>
+          </div>
+
+          <form
+            method="post"
+            action="{% url 'projects:role_add' project.id %}"
+            hx-post="{% url 'projects:role_add' project.id %}"
+            hx-target="#role-list"
+            hx-swap="outerHTML"
+            hx-indicator="#role-add-loading"
+            class="space-y-4"
+          >
+            {% csrf_token %}
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div class="space-y-1.5 sm:col-span-2">
+                <label for="{{ role_form.title.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Nama Peran
+                </label>
+                <input
+                  id="{{ role_form.title.id_for_label }}"
+                  name="{{ role_form.title.html_name }}"
+                  type="text"
+                  required
+                  placeholder="Mis. Backend Engineer / Desainer UI"
+                  class="min-h-12 w-full rounded-xl border border-border bg-card px-4 text-sm text-foreground focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+              </div>
+              <div class="space-y-1.5">
+                <label for="{{ role_form.slots.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Jumlah Slot
+                </label>
+                <input
+                  id="{{ role_form.slots.id_for_label }}"
+                  name="{{ role_form.slots.html_name }}"
+                  type="number"
+                  min="1"
+                  value="{{ role_form.slots.value|default:1 }}"
+                  class="min-h-12 w-full rounded-xl border border-border bg-card px-4 font-mono text-sm text-foreground focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <label for="{{ role_form.min_hours_per_week.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Min. Komitmen (jam/minggu)
+                </label>
+                <input
+                  id="{{ role_form.min_hours_per_week.id_for_label }}"
+                  name="{{ role_form.min_hours_per_week.html_name }}"
+                  type="number"
+                  min="0"
+                  max="40"
+                  value="{{ role_form.min_hours_per_week.value|default:5 }}"
+                  class="min-h-12 w-full rounded-xl border border-border bg-card px-4 font-mono text-sm text-foreground focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+              </div>
+              <div class="space-y-1.5">
+                <label for="{{ role_form.target_faculty_codes_input.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Target Fakultas (Opsional)
+                </label>
+                <input
+                  id="{{ role_form.target_faculty_codes_input.id_for_label }}"
+                  name="{{ role_form.target_faculty_codes_input.html_name }}"
+                  type="text"
+                  placeholder="Mis. Fasilkom, FEB"
+                  class="min-h-12 w-full rounded-xl border border-border bg-card px-4 text-sm text-foreground focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div class="space-y-1">
+                <label for="{{ role_form.weight_skill.id_for_label }}" class="block cursor-pointer text-xs font-medium text-foreground">Bobot Skill %</label>
+                <input
+                  id="{{ role_form.weight_skill.id_for_label }}"
+                  name="{{ role_form.weight_skill.html_name }}"
+                  type="number"
+                  min="0"
+                  max="100"
+                  x-model.number="ws"
+                  class="min-h-12 w-full rounded-xl border border-border bg-card px-3 font-mono text-sm text-foreground focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+              </div>
+              <div class="space-y-1">
+                <label for="{{ role_form.weight_availability.id_for_label }}" class="block cursor-pointer text-xs font-medium text-foreground">Bobot Jam %</label>
+                <input
+                  id="{{ role_form.weight_availability.id_for_label }}"
+                  name="{{ role_form.weight_availability.html_name }}"
+                  type="number"
+                  min="0"
+                  max="100"
+                  x-model.number="wa"
+                  class="min-h-12 w-full rounded-xl border border-border bg-card px-3 font-mono text-sm text-foreground focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+              </div>
+              <div class="space-y-1">
+                <label for="{{ role_form.weight_reputation.id_for_label }}" class="block cursor-pointer text-xs font-medium text-foreground">Bobot Reputasi %</label>
+                <input
+                  id="{{ role_form.weight_reputation.id_for_label }}"
+                  name="{{ role_form.weight_reputation.html_name }}"
+                  type="number"
+                  min="0"
+                  max="100"
+                  x-model.number="wr"
+                  class="min-h-12 w-full rounded-xl border border-border bg-card px-3 font-mono text-sm text-foreground focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 pt-1">
+              <button
+                type="submit"
+                class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Tambah Peran
+              </button>
+              <span id="role-add-loading" class="htmx-indicator text-xs text-muted-foreground">Menyimpan peran...</span>
+            </div>
+          </form>
+        </section>
+        {% endif %}
+      </div>
+
+      <aside class="space-y-6 lg:col-span-5">
+        <section class="rounded-2xl border border-border bg-card p-6 shadow-subtle space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-heading text-lg font-semibold text-card-foreground">Anggota Tim Aktif</h2>
+            <span class="font-mono text-xs font-medium text-secondary-text">{{ memberships|length }} orang</span>
+          </div>
+          {% if memberships %}
+          <ul class="space-y-2.5">
+            {% for membership in memberships %}
+            <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-foreground">
+                  {{ membership.user.get_full_name|default:membership.user.username }}
+                </p>
+                <p class="text-xs text-muted-foreground">
+                  {{ membership.role.title }}
+                  {% if membership.user.profile.short_faculty %}| {{ membership.user.profile.short_faculty }}{% endif %}
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                {% if membership.user.profile.slug %}
+                <a
+                  href="{% url 'public_profile' membership.user.profile.slug %}"
+                  class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-muted"
+                >
+                  Profil
+                </a>
+                {% endif %}
+                {% if is_initiator %}
+                <form method="post" action="{% url 'projects:leave' project.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="member_id" value="{{ membership.user_id }}">
+                  <button
+                    type="submit"
+                    class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-tertiary/30 bg-tertiary-tint px-3 text-xs font-semibold text-tertiary-press hover:bg-tertiary/15"
+                  >
+                    Keluarkan
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="text-sm text-muted-foreground">Belum ada anggota mahasiswa yang diterima.</p>
+          {% endif %}
+        </section>
+
+        {% if is_initiator %}
+        <section class="rounded-2xl border border-border bg-card p-6 shadow-subtle space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-heading text-lg font-semibold text-card-foreground">Lamaran Masuk</h2>
+            <span class="font-mono text-xs font-medium text-accent">{{ pending_applications|length }} menunggu</span>
+          </div>
+          {% if pending_applications %}
+          <ul class="space-y-3">
+            {% for app in pending_applications %}
+            <li class="space-y-3 rounded-xl border border-border bg-surface p-4">
+              <div>
+                <p class="text-sm font-semibold text-foreground">
+                  {{ app.applicant.get_full_name|default:app.applicant.username }}
+                  {% if app.applicant.profile.short_faculty %}({{ app.applicant.profile.short_faculty }}){% endif %}
+                </p>
+                <p class="text-xs font-medium text-secondary-text">Melamar untuk {{ app.role.title }}</p>
+                {% if app.pitch %}
+                <p class="mt-1.5 text-sm text-muted-foreground">{{ app.pitch }}</p>
+                {% endif %}
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <form method="post" action="{% url 'projects:decide_application' app.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="decision" value="accept">
+                  <button
+                    type="submit"
+                    class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-secondary px-4 text-xs font-semibold text-on-secondary transition-colors hover:bg-secondary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    Terima
+                  </button>
+                </form>
+                <form method="post" action="{% url 'projects:decide_application' app.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="decision" value="decline">
+                  <button
+                    type="submit"
+                    class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    Tolak
+                  </button>
+                </form>
+              </div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="text-sm text-muted-foreground">Tidak ada lamaran yang menunggu keputusan.</p>
+          {% endif %}
+        </section>
+        {% endif %}
+
+        <section class="rounded-2xl border border-border bg-surface p-6 shadow-subtle space-y-3">
+          <h2 class="font-heading text-lg font-semibold text-foreground">Riwayat Status</h2>
+          {% if audits %}
+          <ul class="space-y-2.5 text-sm">
+            {% for audit in audits %}
+            <li class="rounded-xl border border-border bg-card px-4 py-3">
+              <p class="font-mono text-xs font-semibold text-secondary-text">{{ audit.from_state }} -&gt; {{ audit.to_state }}</p>
+              <p class="mt-1 text-foreground">{{ audit.note }}</p>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="text-sm text-muted-foreground">Masih berstatus Draf awal.</p>
+          {% endif %}
+        </section>
+      </aside>
+    </div>
   </div>
-  {% elif is_member %}
-  <form method="post" action="{% url 'projects:leave' project.id %}">
-    {% csrf_token %}
-    <button type="submit" class="min-h-11 rounded border px-4 py-2">Keluar dari Proyek</button>
-  </form>
-  {% endif %}
-
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">Peran Terbuka</h2>
-    {% include "projects/partials/role_list.html" %}
-    {% if is_initiator %}
-    <form
-      method="post"
-      action="{% url 'projects:role_add' project.id %}"
-      hx-post="{% url 'projects:role_add' project.id %}"
-      hx-target="#role-list"
-      hx-swap="outerHTML"
-      class="space-y-3 rounded border p-4"
-    >
-      {% csrf_token %}
-      {{ role_form.as_p }}
-      <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Tambah Peran</button>
-    </form>
-    {% endif %}
-  </section>
-
-  <section class="space-y-2">
-    <h2 class="text-xl font-semibold">Anggota Aktif ({{ memberships|length }})</h2>
-    <ul class="space-y-1">
-      {% for membership in memberships %}
-      <li>{{ membership.user.username }} — {{ membership.role.title }}</li>
-      {% empty %}
-      <li>Belum ada anggota aktif.</li>
-      {% endfor %}
-    </ul>
-  </section>
-
-  {% if is_initiator %}
-  <section class="space-y-2">
-    <h2 class="text-xl font-semibold">Lamaran Menunggu ({{ pending_applications|length }})</h2>
-    <ul class="space-y-1">
-      {% for app in pending_applications %}
-      <li>{{ app.applicant.username }} -> {{ app.role.title }}</li>
-      {% empty %}
-      <li>Tidak ada lamaran menunggu.</li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endif %}
-
-  <section class="space-y-2">
-    <h2 class="text-xl font-semibold">Riwayat Status ({{ audits|length }})</h2>
-    <ul class="space-y-1">
-      {% for audit in audits %}
-      <li>{{ audit.from_state }} -> {{ audit.to_state }}: {{ audit.note }}</li>
-      {% empty %}
-      <li>Belum ada perubahan status.</li>
-      {% endfor %}
-    </ul>
-  </section>
 </section>
 {% endblock %}

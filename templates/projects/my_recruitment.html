@@ -1,57 +1,139 @@
 {% extends "base.html" %}
 
-{% block title %}Rekrutmen Saya — CampuMatch{% endblock %}
+{% block title %}Rekrutmen Saya | CampuMatch{% endblock %}
 
 {% block content %}
-<section class="mx-auto max-w-4xl px-4 py-8 space-y-8">
-  <h1 class="text-2xl font-bold">Rekrutmen Saya</h1>
+<section class="py-10 sm:py-14">
+  <div class="mx-auto max-w-5xl space-y-10 px-4 sm:px-6 lg:px-8">
+    <header class="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-1">
+        <p class="font-mono text-xs font-semibold uppercase tracking-wider text-secondary-text">Kotak Masuk Rekrutmen</p>
+        <h1 class="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Undangan &amp; Lamaran Proyek
+        </h1>
+        <p class="text-sm text-muted-foreground">
+          Kelola undangan tim yang masuk dan pantau status lamaran Anda secara langsung.
+        </p>
+      </div>
+      <a
+        href="{% url 'projects:list' %}"
+        class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-subtle hover:bg-surface"
+      >
+        Jelajahi Proyek Terbuka
+      </a>
+    </header>
 
-  <section class="space-y-3">
-    <h2 class="text-xl font-semibold">Undangan Masuk ({{ invitations|length }})</h2>
-    {% for invitation in invitations %}
-    <article class="flex flex-wrap items-center justify-between gap-3 rounded border p-4">
-      <div>
-        <strong>{{ invitation.role.project.title }}</strong> — {{ invitation.role.title }}
-        <span class="text-sm">({{ invitation.get_status_display }})</span>
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-heading text-xl font-semibold text-foreground">Undangan Masuk</h2>
+        <span class="font-mono text-xs font-medium text-secondary-text">{{ invitations|length }} undangan</span>
       </div>
-      {% if invitation.status == 'PENDING' %}
-      <div class="flex gap-2">
-        <form method="post" action="{% url 'projects:respond_invitation' invitation.id %}">
-          {% csrf_token %}
-          <input type="hidden" name="decision" value="accept">
-          <button type="submit" class="min-h-11 rounded bg-primary px-3 py-1 text-sm text-on-primary">Terima</button>
-        </form>
-        <form method="post" action="{% url 'projects:respond_invitation' invitation.id %}">
-          {% csrf_token %}
-          <input type="hidden" name="decision" value="decline">
-          <button type="submit" class="min-h-11 rounded border px-3 py-1 text-sm">Tolak</button>
-        </form>
-      </div>
-      {% endif %}
-    </article>
-    {% empty %}
-    <p>Belum ada undangan proyek.</p>
-    {% endfor %}
-  </section>
 
-  <section class="space-y-3">
-    <h2 class="text-xl font-semibold">Lamaran Saya ({{ applications|length }})</h2>
-    {% for app in applications %}
-    <article class="flex flex-wrap items-center justify-between gap-3 rounded border p-4">
-      <div>
-        <strong>{{ app.role.project.title }}</strong> — {{ app.role.title }}
-        <span class="text-sm">({{ app.get_status_display }})</span>
+      {% for invitation in invitations %}
+      <article class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-subtle sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <a
+              href="{% url 'projects:detail' invitation.role.project_id %}"
+              class="cursor-pointer font-heading text-lg font-semibold text-card-foreground hover:text-secondary-text"
+            >
+              {{ invitation.role.project.title }}
+            </a>
+            <span class="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+              {{ invitation.get_status_display }}
+            </span>
+          </div>
+          <p class="text-sm text-muted-foreground">
+            Peran: <strong class="font-medium text-foreground">{{ invitation.role.title }}</strong> ({{ invitation.role.min_hours_per_week }} jam/minggu)
+            dari {{ invitation.invited_by.get_full_name|default:invitation.invited_by.username }}
+          </p>
+          {% if invitation.message %}
+          <p class="text-sm text-foreground">{{ invitation.message }}</p>
+          {% endif %}
+        </div>
+
+        {% if invitation.status == 'PENDING' %}
+        <div class="flex flex-wrap gap-2">
+          <form method="post" action="{% url 'projects:respond_invitation' invitation.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="decision" value="accept">
+            <button
+              type="submit"
+              class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary shadow-subtle hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Terima
+            </button>
+          </form>
+          <form method="post" action="{% url 'projects:respond_invitation' invitation.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="decision" value="decline">
+            <button
+              type="submit"
+              class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Tolak
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </article>
+      {% empty %}
+      <div class="rounded-2xl border border-dashed border-border bg-surface p-6 text-sm text-muted-foreground">
+        Belum ada undangan peran yang masuk. Lengkapi keahlian dan jam luang di profil agar muncul di peringkat kandidat.
       </div>
-      {% if app.status == 'PENDING' %}
-      <form method="post" action="{% url 'projects:withdraw_application' app.id %}">
-        {% csrf_token %}
-        <button type="submit" class="min-h-11 rounded border px-3 py-1 text-sm">Tarik Lamaran</button>
-      </form>
-      {% endif %}
-    </article>
-    {% empty %}
-    <p>Belum ada lamaran yang dikirim.</p>
-    {% endfor %}
-  </section>
+      {% endfor %}
+    </section>
+
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-heading text-xl font-semibold text-foreground">Lamaran Saya</h2>
+        <span class="font-mono text-xs font-medium text-secondary-text">{{ applications|length }} lamaran</span>
+      </div>
+
+      {% for app in applications %}
+      <article class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-subtle sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <a
+              href="{% url 'projects:detail' app.role.project_id %}"
+              class="cursor-pointer font-heading text-lg font-semibold text-card-foreground hover:text-secondary-text"
+            >
+              {{ app.role.project.title }}
+            </a>
+            {% if app.status == 'ACCEPTED' %}
+            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">{{ app.get_status_display }}</span>
+            {% elif app.status == 'PENDING' %}
+            <span class="rounded-full border border-primary/40 bg-primary-tint px-2.5 py-0.5 text-xs font-semibold text-accent">{{ app.get_status_display }}</span>
+            {% else %}
+            <span class="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">{{ app.get_status_display }}</span>
+            {% endif %}
+          </div>
+          <p class="text-sm text-muted-foreground">
+            Peran: <strong class="font-medium text-foreground">{{ app.role.title }}</strong> ({{ app.role.min_hours_per_week }} jam/minggu)
+          </p>
+          {% if app.pitch %}
+          <p class="text-sm text-foreground">{{ app.pitch }}</p>
+          {% endif %}
+        </div>
+
+        {% if app.status == 'PENDING' %}
+        <form method="post" action="{% url 'projects:withdraw_application' app.id %}">
+          {% csrf_token %}
+          <button
+            type="submit"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 text-sm font-semibold text-tertiary-press transition-colors hover:bg-tertiary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Tarik Lamaran
+          </button>
+        </form>
+        {% endif %}
+      </article>
+      {% empty %}
+      <div class="rounded-2xl border border-dashed border-border bg-surface p-6 text-sm text-muted-foreground">
+        Belum ada lamaran yang dikirim. Cari peran terbuka di Direktori Proyek.
+      </div>
+      {% endfor %}
+    </section>
+  </div>
 </section>
 {% endblock %}
