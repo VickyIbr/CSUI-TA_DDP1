@@ -1,0 +1,30 @@
+<div id="milestone-list" class="space-y-2">
+  {% if milestone_error %}
+  <div role="alert" class="text-sm text-red-700">{{ milestone_error }}</div>
+  {% endif %}
+  {% for milestone in milestones %}
+  <div class="flex items-center justify-between gap-3 rounded border p-3">
+    <div>
+      <strong>{{ milestone.title }}</strong>
+      <span>{% if milestone.is_done %}[Selesai]{% else %}[Aktif]{% endif %}</span>
+      {% if milestone.assignee %}
+      <span class="text-sm">({{ milestone.assignee.username }})</span>
+      {% endif %}
+    </div>
+    <form
+      method="post"
+      action="{% url 'execution:milestone_toggle' milestone.id %}"
+      hx-post="{% url 'execution:milestone_toggle' milestone.id %}"
+      hx-target="#milestone-list"
+      hx-swap="outerHTML"
+    >
+      {% csrf_token %}
+      <button type="submit" class="min-h-11 rounded border px-3 py-1 text-sm">
+        {% if milestone.is_done %}Buka Kembali{% else %}Tandai Selesai{% endif %}
+      </button>
+    </form>
+  </div>
+  {% empty %}
+  <p>Belum ada milestone.</p>
+  {% endfor %}
+</div>

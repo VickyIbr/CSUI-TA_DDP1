@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Direktori Proyek — CampuMatch{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-5xl px-4 py-8 space-y-6">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-bold">Direktori Proyek Lintas Fakultas</h1>
+    <a href="{% url 'projects:create' %}" class="min-h-11 rounded px-4 py-2 font-semibold bg-primary text-on-primary">Buat Proyek</a>
+  </header>
+
+  <form method="get" action="{% url 'projects:list' %}" class="flex flex-wrap gap-3">
+    <select name="category" aria-label="Kategori">
+      <option value="">Semua Kategori</option>
+      {% for value, label in categories %}
+      <option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="state" aria-label="Status">
+      <option value="">Semua Status</option>
+      {% for value, label in states %}
+      <option value="{{ value }}" {% if selected_state == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="faculty" value="{{ selected_faculty|default:'' }}" placeholder="Fakultas">
+    <button type="submit" class="min-h-11 rounded border px-4 py-2">Filter</button>
+  </form>
+
+  <div id="project-grid" class="grid gap-4 md:grid-cols-2">
+    {% for project in projects %}
+    <article class="rounded border p-4 space-y-2">
+      <h2 class="text-lg font-semibold">
+        <a href="{% url 'projects:detail' project.id %}">{{ project.title }}</a>
+      </h2>
+      <p>{{ project.get_category_display }} - {{ project.get_state_display }}</p>
+      <p>{{ project.target_output }}</p>
+    </article>
+    {% empty %}
+    <p>Belum ada proyek yang sesuai filter.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

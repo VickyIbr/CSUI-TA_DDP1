@@ -1,0 +1,31 @@
+<div id="role-list" class="space-y-4">
+  {% if role_error %}
+  <div role="alert" class="text-sm text-red-700">{{ role_error }}</div>
+  {% endif %}
+  {% for role in roles %}
+  <article class="rounded border p-4 space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="font-semibold">{{ role.title }} ({{ role.filled_slots|default:0 }}/{{ role.slots }} slot)</h3>
+      <span class="text-sm">{{ role.min_hours_per_week }} jam/minggu</span>
+    </div>
+    {% if user_can_apply and my_match_scores %}
+    <p class="text-sm">Skor kecocokan tersedia.</p>
+    {% endif %}
+    {% if is_initiator %}
+    <form
+      method="post"
+      action="{% url 'projects:role_delete' project.id role.id %}"
+      hx-post="{% url 'projects:role_delete' project.id role.id %}"
+      hx-target="#role-list"
+      hx-swap="outerHTML"
+    >
+      {% csrf_token %}
+      <button type="submit" class="min-h-11 px-3 py-1 text-sm text-red-700">Hapus Peran</button>
+    </form>
+    {% endif %}
+    <div id="candidate-matches-{{ role.id }}"></div>
+  </article>
+  {% empty %}
+  <p>Belum ada peran yang ditambahkan.</p>
+  {% endfor %}
+</div>

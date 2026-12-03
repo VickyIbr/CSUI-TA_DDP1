@@ -1,0 +1,19 @@
+<div id="candidate-matches-{{ role.id }}" class="space-y-2 rounded border p-3">
+  <h4 class="font-semibold">Rekomendasi Kandidat — {{ role.title }}</h4>
+  {% for profile, breakdown in matches %}
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+    <div>
+      <strong>{{ profile.full_name }}</strong>
+      <span>({{ profile.short_faculty|default:"UI" }})</span>
+      <span class="font-mono text-sm">Skor {{ breakdown.total_score }}%</span>
+    </div>
+    <form method="post" action="{% url 'projects:invite' role.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="invitee_id" value="{{ profile.user_id }}">
+      <button type="submit" class="min-h-11 rounded bg-primary px-3 py-1 text-sm text-on-primary">Undang</button>
+    </form>
+  </div>
+  {% empty %}
+  <p class="text-sm">Belum ada kandidat mahasiswa yang cocok.</p>
+  {% endfor %}
+</div>

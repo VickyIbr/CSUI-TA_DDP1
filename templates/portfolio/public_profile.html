@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.full_name }} (@{{ profile.slug }}) — CampuMatch{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-5xl px-4 py-8 space-y-8">
+  <header class="rounded border p-6 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold">{{ profile.full_name }}</h1>
+        <p>{{ profile.faculty|default:"Universitas Indonesia" }}{% if profile.study_program %} — {{ profile.study_program }}{% endif %}</p>
+        {% if profile.headline %}<p>{{ profile.headline }}</p>{% endif %}
+      </div>
+      <div class="text-right">
+        <p class="font-mono text-sm">
+          {% if profile.review_count == 0 %}Belum ada ulasan (3.50){% else %}Reputasi: {{ profile.s_rep }} ({{ profile.review_count }} ulasan){% endif %}
+        </p>
+        {% if is_owner %}
+        <a href="{% url 'portfolio:editor' %}" class="min-h-11 inline-block rounded border px-3 py-1 text-sm">Edit Portofolio</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <section class="space-y-2">
+    <h2 class="text-xl font-semibold">Proyek Terverifikasi CampuMatch</h2>
+    <ul class="space-y-2">
+      {% for proj in verified_projects %}
+      <li class="rounded border p-3">
+        <strong>{{ proj.title }}</strong> ({{ proj.get_category_display }})
+      </li>
+      {% empty %}
+      <li>Belum ada proyek selesai terverifikasi.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% if portfolio.mode == 'CUSTOM_HTML' and portfolio.sanitized_html %}
+  <section class="space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-xl font-semibold">Portofolio Kustom</h2>
+      <a href="{% url 'portfolio:raw' profile.slug %}" target="_blank" rel="noopener noreferrer" class="text-sm">Buka Raw Sandbox</a>
+    </div>
+    <iframe
+      sandbox=""
+      srcdoc="{{ portfolio.sanitized_html }}"
+      title="Portofolio {{ profile.full_name }}"
+      class="w-full min-h-96 rounded border"
+    ></iframe>
+  </section>
+  {% else %}
+  <section class="space-y-4 rounded border p-6">
+    {% if profile.bio %}<p>{{ profile.bio }}</p>{% endif %}
+    <div>
+      <h2 class="text-lg font-semibold">Keahlian</h2>
+      <ul class="flex flex-wrap gap-2">
+        {% for us in user_skills %}
+        <li class="rounded border px-3 py-1 text-sm">{{ us.skill.name }} ({{ us.proficiency }}/5)</li>
+        {% empty %}
+        <li>Belum ada keahlian terdaftar.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

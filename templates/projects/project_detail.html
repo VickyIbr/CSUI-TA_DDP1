@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.title }} — CampuMatch{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-5xl px-4 py-8 space-y-8">
+  <header class="space-y-2">
+    <h1 class="text-2xl font-bold">{{ project.title }}</h1>
+    <p>{{ project.get_category_display }} — {{ project.get_state_display }}</p>
+    <p>{{ project.problem_statement }}</p>
+    <p>Target luaran: {{ project.target_output }}</p>
+  </header>
+
+  {% if is_initiator %}
+  <div class="flex flex-wrap gap-3">
+    <a href="{% url 'projects:edit' project.id %}" class="min-h-11 rounded border px-4 py-2">Edit Proyek</a>
+    {% if project.state == 'DRAFT' %}
+    <form method="post" action="{% url 'projects:transition' project.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="publish">
+      <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Publikasikan</button>
+    </form>
+    {% elif project.state == 'OPEN_RECRUITMENT' %}
+    <form method="post" action="{% url 'projects:transition' project.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="close">
+      <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Tutup Rekrutmen</button>
+    </form>
+    {% elif project.state == 'CLOSED_RECRUITMENT' and not project.is_work_finished %}
+    <form method="post" action="{% url 'projects:transition' project.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reopen">
+      <button type="submit" class="min-h-11 rounded border px-4 py-2">Buka Rekrutmen Kembali</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'projects:delete' project.id %}">
+      {% csrf_token %}
+      <button type="submit" class="min-h-11 rounded border px-4 py-2 text-red-700">Hapus Proyek</button>
+    </form>
+  </div>
+  {% elif is_member %}
+  <form method="post" action="{% url 'projects:leave' project.id %}">
+    {% csrf_token %}
+    <button type="submit" class="min-h-11 rounded border px-4 py-2">Keluar dari Proyek</button>
+  </form>
+  {% endif %}
+
+  <section class="space-y-4">
+    <h2 class="text-xl font-semibold">Peran Terbuka</h2>
+    {% include "projects/partials/role_list.html" %}
+    {% if is_initiator %}
+    <form
+      method="post"
+      action="{% url 'projects:role_add' project.id %}"
+      hx-post="{% url 'projects:role_add' project.id %}"
+      hx-target="#role-list"
+      hx-swap="outerHTML"
+      class="space-y-3 rounded border p-4"
+    >
+      {% csrf_token %}
+      {{ role_form.as_p }}
+      <button type="submit" class="min-h-11 rounded bg-primary px-4 py-2 text-on-primary">Tambah Peran</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="space-y-2">
+    <h2 class="text-xl font-semibold">Anggota Aktif ({{ memberships|length }})</h2>
+    <ul class="space-y-1">
+      {% for membership in memberships %}
+      <li>{{ membership.user.username }} — {{ membership.role.title }}</li>
+      {% empty %}
+      <li>Belum ada anggota aktif.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% if is_initiator %}
+  <section class="space-y-2">
+    <h2 class="text-xl font-semibold">Lamaran Menunggu ({{ pending_applications|length }})</h2>
+    <ul class="space-y-1">
+      {% for app in pending_applications %}
+      <li>{{ app.applicant.username }} -> {{ app.role.title }}</li>
+      {% empty %}
+      <li>Tidak ada lamaran menunggu.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="space-y-2">
+    <h2 class="text-xl font-semibold">Riwayat Status ({{ audits|length }})</h2>
+    <ul class="space-y-1">
+      {% for audit in audits %}
+      <li>{{ audit.from_state }} -> {{ audit.to_state }}: {{ audit.note }}</li>
+      {% empty %}
+      <li>Belum ada perubahan status.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</section>
+{% endblock %}

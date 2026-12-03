@@ -1,0 +1,222 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from apps.accounts.models import UserProfile
+from apps.projects.models import (
+    ApplicationStatus,
+    InvitationStatus,
+    Project,
+    ProjectApplication,
+    ProjectCategory,
+    ProjectInvitation,
+    ProjectMembership,
+    ProjectRole,
+)
+from apps.projects.recruitment import (
+    apply_to_role,
+    decide_application,
+    invite_to_role,
+    respond_to_invitation,
+    withdraw_application,
+)
+from apps.projects.services import (
+    ProjectDomainError,
+    ProjectPermissionError,
+    close_recruitment,
+    get_user_committed_hours,
+    publish_project,
+    remove_or_leave_member,
+    reopen_recruitment,
+)
+
+
+class RecruitmentServicesTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.initiator = User.objects.create_user(username='init.ui')
+        self.student1 = User.objects.create_user(username='stud1.ui')
+        self.student2 = User.objects.create_user(username='stud2.ui')
+        self.student3 = User.objects.create_user(username='stud3.ui')
+        self.dosen = User.objects.create_user(username='dosen.ui')
+
+        UserProfile.objects.create(user=self.initiator, nip='198501012010011001', role='dosen')
+        UserProfile.objects.create(user=self.student1, npm='2306100001', role='mahasiswa', weekly_available_hours=20)
+        UserProfile.objects.create(user=self.student2, npm='2306100002', role='mahasiswa', weekly_available_hours=20)
+        UserProfile.objects.create(user=self.student3, npm='2306100003', role='mahasiswa', weekly_available_hours=20)
+        UserProfile.objects.create(user=self.dosen, nip='197901012008011002', role='dosen', weekly_available_hours=20)
+
+        self.project = Project.objects.create(
+            initiator=self.initiator,
+            title='Platform AI Kampus',
+            category=ProjectCategory.STARTUP_PRODUCT,
+            problem_statement='Kolaborasi riset dosen dan mahasiswa.',
+            target_output='MVP Aplikasi',
+        )
+        self.role = ProjectRole.objects.create(
+            project=self.project,
+            title='Fullstack Student',
+            slots=2,
+            min_hours_per_week=6,
+        )
+        publish_project(self.project, self.initiator)
+
+    def test_non_student_cannot_apply_or_accept_invitation(self):
+        with self.assertRaises(ProjectPermissionError):
+            apply_to_role(self.role, self.dosen, 'Ingin bergabung')
+
+        with self.assertRaises(ProjectPermissionError):
+            invite_to_role(self.role, self.dosen, self.initiator, 'Undang dosen')
+
+    def test_duplicate_active_application_or_invite_blocked(self):
+        app = apply_to_role(self.role, self.student1, 'Siap')
+        with self.assertRaises(ProjectDomainError):
+            apply_to_role(self.role, self.student1, 'Daftar lagi')
+
+        # Withdraw allows applying again cleanly
+        withdraw_application(app, self.student1)
+        app.refresh_from_db()
+        self.assertEqual(app.status, ApplicationStatus.WITHDRAWN)
+
+        app2 = apply_to_role(self.role, self.student1, 'Daftar ulang')
+        self.assertEqual(app2.status, ApplicationStatus.PENDING)
+
+        inv = invite_to_role(self.role, self.student2, self.initiator, 'Gabung yuk')
+        with self.assertRaises(ProjectDomainError):
+            invite_to_role(self.role, self.student2, self.initiator, 'Undang lagi')
+        respond_to_invitation(inv, self.student2, accept=False)
+        inv.refresh_from_db()
+        self.assertEqual(inv.status, InvitationStatus.DECLINED)
+
+    def test_multi_slot_capacity_enforced_atomically_on_accept(self):
+        app1 = apply_to_role(self.role, self.student1, '1')
+        app2 = apply_to_role(self.role, self.student2, '2')
+        app3 = apply_to_role(self.role, self.student3, '3')
+
+        decide_application(app1, self.initiator, accept=True)
+        decide_application(app2, self.initiator, accept=True)
+        self.assertEqual(ProjectMembership.objects.filter(role=self.role, is_active=True).count(), 2)
+
+        with self.assertRaises(ProjectDomainError):
+            decide_application(app3, self.initiator, accept=True)
+
+        self.assertEqual(ProjectMembership.objects.filter(role=self.role, is_active=True).count(), 2)
+
+    def test_reopened_join_commits_hours_idempotently(self):
+        app1 = apply_to_role(self.role, self.student1, '1')
+        decide_application(app1, self.initiator, accept=True)
+        close_recruitment(self.project, self.initiator)
+        self.assertEqual(get_user_committed_hours(self.student1), 6)
+
+        # Open a second slot is available (role.slots == 2, filled == 1)
+        self.project.refresh_from_db()
+        reopen_recruitment(self.project, self.initiator)
+
+        inv2 = invite_to_role(self.role, self.student2, self.initiator, 'Pengganti / Tambahan')
+        membership2 = respond_to_invitation(inv2, self.student2, accept=True)
+        self.assertTrue(membership2.hours_committed)
+        self.assertEqual(get_user_committed_hours(self.student2), 6)
+
+        # Re-closing recruitment must keep committed hours at 6 (never double deducted)
+        close_recruitment(self.project, self.initiator)
+        self.assertEqual(get_user_committed_hours(self.student1), 6)
+        self.assertEqual(get_user_committed_hours(self.student2), 6)
+
+        remove_or_leave_member(self.project, self.student2, self.student2)
+        self.assertEqual(get_user_committed_hours(self.student2), 0)
+
+
+class RecruitmentViewsTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.initiator = User.objects.create_user(username='init_r.ui')
+        self.student1 = User.objects.create_user(username='stud_r1.ui')
+        self.student2 = User.objects.create_user(username='stud_r2.ui')
+        self.dosen = User.objects.create_user(username='dosen_r.ui')
+
+        UserProfile.objects.create(user=self.initiator, nip='198601012012011001', role='dosen', short_faculty='Fasilkom')
+        UserProfile.objects.create(user=self.student1, npm='2306200001', role='mahasiswa', short_faculty='FEB', weekly_available_hours=15)
+        UserProfile.objects.create(user=self.student2, npm='2306200002', role='mahasiswa', short_faculty='FT', weekly_available_hours=15)
+        UserProfile.objects.create(user=self.dosen, nip='198001012008011002', role='dosen', short_faculty='FISIP', weekly_available_hours=15)
+
+        self.project = Project.objects.create(
+            initiator=self.initiator,
+            title='Proyek Rekrutmen UI',
+            category=ProjectCategory.SOCIAL_PROJECT,
+            problem_statement='Kolaborasi sosial.',
+            target_output='Program Komunitas',
+        )
+        self.role = ProjectRole.objects.create(project=self.project, title='Koordinator', slots=1, min_hours_per_week=5)
+        publish_project(self.project, self.initiator)
+
+    def test_pull_and_push_views_permissions_and_slot_overflow(self):
+        # Dosen cannot apply (403)
+        self.client.force_login(self.dosen)
+        res_dosen = self.client.post(reverse('projects:apply', args=[self.role.id]), {'pitch': 'Dosen'})
+        self.assertEqual(res_dosen.status_code, 403)
+
+        # Student1 applies, student2 also applies for overflow check
+        self.client.force_login(self.student1)
+        res_apply = self.client.post(reverse('projects:apply', args=[self.role.id]), {'pitch': 'Siap'})
+        self.assertRedirects(res_apply, reverse('projects:detail', args=[self.project.id]))
+        app1 = ProjectApplication.objects.get(role=self.role, applicant=self.student1)
+
+        self.client.force_login(self.student2)
+        self.client.post(reverse('projects:apply', args=[self.role.id]), {'pitch': 'Siap juga'})
+        app2 = ProjectApplication.objects.get(role=self.role, applicant=self.student2)
+
+        # Non-initiator cannot view matches or decide applications (403)
+        self.assertEqual(self.client.get(reverse('projects:role_matches', args=[self.role.id])).status_code, 403)
+        self.assertEqual(
+            self.client.post(reverse('projects:decide_application', args=[app1.id]), {'decision': 'accept'}).status_code,
+            403,
+        )
+
+        # Initiator views candidate matches (excludes dosen), accepts student1, rejects overflow for student2
+        self.client.force_login(self.initiator)
+        matches_res = self.client.get(reverse('projects:role_matches', args=[self.role.id]))
+        self.assertEqual(matches_res.status_code, 200)
+        self.assertNotContains(matches_res, 'dosen_r.ui')
+
+        accept_res = self.client.post(
+            reverse('projects:decide_application', args=[app1.id]),
+            {'decision': 'accept'},
+        )
+        self.assertRedirects(accept_res, reverse('projects:detail', args=[self.project.id]))
+        app1.refresh_from_db()
+        self.assertEqual(app1.status, ApplicationStatus.ACCEPTED)
+
+        overflow_res = self.client.post(
+            reverse('projects:decide_application', args=[app2.id]),
+            {'decision': 'accept'},
+            follow=True,
+        )
+        self.assertEqual(overflow_res.status_code, 200)
+        app2.refresh_from_db()
+        self.assertEqual(app2.status, ApplicationStatus.PENDING)
+
+    def test_invite_and_student_accept_flow_via_inbox(self):
+        role2 = ProjectRole.objects.create(project=self.project, title='Riset', slots=1, min_hours_per_week=4)
+        self.client.force_login(self.initiator)
+        inv_res = self.client.post(
+            reverse('projects:invite', args=[role2.id]),
+            {'invitee_id': self.student2.id, 'message': 'Mari bergabung'},
+        )
+        self.assertRedirects(inv_res, reverse('projects:detail', args=[self.project.id]))
+        inv = ProjectInvitation.objects.get(role=role2, invitee=self.student2)
+
+        self.client.force_login(self.student2)
+        inbox = self.client.get(reverse('projects:my_recruitment'))
+        self.assertContains(inbox, 'Proyek Rekrutmen UI')
+
+        resp = self.client.post(
+            reverse('projects:respond_invitation', args=[inv.id]),
+            {'decision': 'accept'},
+        )
+        self.assertRedirects(resp, reverse('projects:my_recruitment'))
+        inv.refresh_from_db()
+        self.assertEqual(inv.status, InvitationStatus.ACCEPTED)
+        self.assertTrue(
+            ProjectMembership.objects.filter(project=self.project, role=role2, user=self.student2, is_active=True).exists()
+        )
+
