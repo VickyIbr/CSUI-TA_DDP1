@@ -1,58 +1,410 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Profil &amp; Keahlian — CampuMatch{% endblock %}
+{% block title %}Edit Profil &amp; Keahlian | CampuMatch{% endblock %}
 
 {% block content %}
-<section class="mx-auto max-w-4xl px-4 py-8 space-y-8">
-  <header>
-    <h1 class="text-2xl font-bold">Profil &amp; Kompetensi</h1>
-    <p>Sisa kapasitas mingguan: {{ remaining_hours }} jam (terkomitmen: {{ committed_hours }} jam dari {{ profile.weekly_available_hours }} jam).</p>
-  </header>
-
-  <form method="post" action="{% url 'talents:profile_edit' %}" class="space-y-4">
-    {% csrf_token %}
-    {{ profile_form.as_p }}
-    <button type="submit" class="min-h-11 rounded px-4 py-2 font-semibold bg-primary text-on-primary">Simpan Profil</button>
-  </form>
-
-  <form method="post" action="{% url 'talents:availability_update' %}" class="space-y-4">
-    {% csrf_token %}
-    {{ availability_form.as_p }}
-    <button type="submit" class="min-h-11 rounded px-4 py-2 font-semibold bg-primary text-on-primary">Simpan Ketersediaan</button>
-  </form>
-
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">Matriks Keahlian</h2>
-    <form
-      method="post"
-      action="{% url 'talents:skill_add' %}"
-      hx-post="{% url 'talents:skill_add' %}"
-      hx-target="#skill-matrix"
-      hx-swap="outerHTML"
-      class="space-y-4"
-    >
-      {% csrf_token %}
-      <div>
-        <label for="id_skill_name">Keahlian</label>
-        <input
-          id="id_skill_name"
-          name="skill_name"
-          type="text"
-          value="{{ skill_form.skill_name.value|default:'' }}"
-          hx-get="{% url 'talents:skill_search' %}"
-          hx-trigger="keyup changed delay:200ms"
-          hx-target="#skill-suggestions"
-          required
-        >
-        <div id="skill-suggestions"></div>
+<section class="py-10 sm:py-14">
+  <div class="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
+    <header class="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-1">
+        <p class="font-mono text-xs font-semibold uppercase tracking-wider text-secondary-text">Profil &amp; Kompetensi</p>
+        <h1 class="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Kelola Profil Publik &amp; Matriks Keahlian
+        </h1>
+        <p class="text-sm text-muted-foreground">
+          Atur handle publik /@slug, tautan karya, jam luang mingguan, dan tingkat kemahiran keahlian Anda.
+        </p>
       </div>
-      {{ skill_form.category }}
-      {{ skill_form.proficiency }}
-      {{ skill_form.proof_url }}
-      <button type="submit" class="min-h-11 rounded px-4 py-2 font-semibold bg-primary text-on-primary">Tambah Keahlian</button>
-    </form>
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          href="{% url 'portfolio:editor' %}"
+          class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-subtle transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Kelola Portofolio
+        </a>
+        {% if profile.slug %}
+        <a
+          href="{% url 'public_profile' profile.slug %}"
+          class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Lihat /@{{ profile.slug }}/
+        </a>
+        {% endif %}
+      </div>
+    </header>
 
-    {% include "talents/partials/skill_matrix.html" %}
-  </section>
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div class="space-y-8 lg:col-span-7">
+        <section class="rounded-2xl border border-border bg-card p-6 shadow-subtle sm:p-8">
+          <div class="mb-6 space-y-1">
+            <h2 class="font-heading text-xl font-semibold text-card-foreground">Identitas &amp; Tautan Publik</h2>
+            <p class="text-sm text-muted-foreground">
+              Klaim handle unik (3 hingga 30 karakter huruf kecil, angka, tanda hubung, atau garis bawah) untuk membuka profil publik.
+            </p>
+          </div>
+
+          <form method="post" action="{% url 'talents:profile_edit' %}" class="space-y-5">
+            {% csrf_token %}
+            {% if profile_form.non_field_errors %}
+            <div role="alert" class="rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-3 text-sm font-medium text-tertiary-press">
+              {{ profile_form.non_field_errors|join:", " }}
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <label for="{{ profile_form.slug.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Handle Publik (/@slug)
+                </label>
+                <input
+                  id="{{ profile_form.slug.id_for_label }}"
+                  name="{{ profile_form.slug.html_name }}"
+                  type="text"
+                  value="{{ profile_form.slug.value|default:'' }}"
+                  placeholder="mis. tirta_01"
+                  class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 font-mono text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                {% if profile_form.slug.errors %}
+                <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.slug.errors|join:", " }}</p>
+                {% endif %}
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="{{ profile_form.display_name.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Nama Tampilan
+                </label>
+                <input
+                  id="{{ profile_form.display_name.id_for_label }}"
+                  name="{{ profile_form.display_name.html_name }}"
+                  type="text"
+                  value="{{ profile_form.display_name.value|default:'' }}"
+                  placeholder="Nama lengkap atau panggilan"
+                  class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                {% if profile_form.display_name.errors %}
+                <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.display_name.errors|join:", " }}</p>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="{{ profile_form.headline.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                Headline Singkat
+              </label>
+              <input
+                id="{{ profile_form.headline.id_for_label }}"
+                name="{{ profile_form.headline.html_name }}"
+                type="text"
+                value="{{ profile_form.headline.value|default:'' }}"
+                placeholder="Contoh: Backend Django &amp; Riset Kebijakan Publik"
+                class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+              >
+              {% if profile_form.headline.errors %}
+              <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.headline.errors|join:", " }}</p>
+              {% endif %}
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="{{ profile_form.bio.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                Bio Singkat
+              </label>
+              <textarea
+                id="{{ profile_form.bio.id_for_label }}"
+                name="{{ profile_form.bio.html_name }}"
+                rows="4"
+                placeholder="Ceritakan minat proyek, kompetisi, atau riset Anda"
+                class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+              >{{ profile_form.bio.value|default:'' }}</textarea>
+              {% if profile_form.bio.errors %}
+              <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.bio.errors|join:", " }}</p>
+              {% endif %}
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <label for="{{ profile_form.github.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">GitHub</label>
+                <input
+                  id="{{ profile_form.github.id_for_label }}"
+                  name="{{ profile_form.github.html_name }}"
+                  type="url"
+                  value="{{ profile_form.github.value|default:'' }}"
+                  placeholder="https://github.com/username"
+                  class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                {% if profile_form.github.errors %}
+                <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.github.errors|join:", " }}</p>
+                {% endif %}
+              </div>
+              <div class="space-y-1.5">
+                <label for="{{ profile_form.linkedin.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">LinkedIn</label>
+                <input
+                  id="{{ profile_form.linkedin.id_for_label }}"
+                  name="{{ profile_form.linkedin.html_name }}"
+                  type="url"
+                  value="{{ profile_form.linkedin.value|default:'' }}"
+                  placeholder="https://linkedin.com/in/username"
+                  class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                {% if profile_form.linkedin.errors %}
+                <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.linkedin.errors|join:", " }}</p>
+                {% endif %}
+              </div>
+              <div class="space-y-1.5">
+                <label for="{{ profile_form.behance.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">Behance</label>
+                <input
+                  id="{{ profile_form.behance.id_for_label }}"
+                  name="{{ profile_form.behance.html_name }}"
+                  type="url"
+                  value="{{ profile_form.behance.value|default:'' }}"
+                  placeholder="https://behance.net/username"
+                  class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                {% if profile_form.behance.errors %}
+                <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.behance.errors|join:", " }}</p>
+                {% endif %}
+              </div>
+              <div class="space-y-1.5">
+                <label for="{{ profile_form.dribbble.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">Dribbble</label>
+                <input
+                  id="{{ profile_form.dribbble.id_for_label }}"
+                  name="{{ profile_form.dribbble.html_name }}"
+                  type="url"
+                  value="{{ profile_form.dribbble.value|default:'' }}"
+                  placeholder="https://dribbble.com/username"
+                  class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                {% if profile_form.dribbble.errors %}
+                <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.dribbble.errors|join:", " }}</p>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="{{ profile_form.website.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">Website Pribadi</label>
+              <input
+                id="{{ profile_form.website.id_for_label }}"
+                name="{{ profile_form.website.html_name }}"
+                type="url"
+                value="{{ profile_form.website.value|default:'' }}"
+                placeholder="https://contoh.id"
+                class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+              >
+              {% if profile_form.website.errors %}
+              <p role="alert" class="text-xs font-medium text-tertiary-press">{{ profile_form.website.errors|join:", " }}</p>
+              {% endif %}
+            </div>
+
+            <div class="pt-2">
+              <button
+                type="submit"
+                class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Simpan Profil
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="rounded-2xl border border-border bg-card p-6 shadow-subtle sm:p-8">
+          <div class="mb-6 space-y-1">
+            <h2 class="font-heading text-xl font-semibold text-card-foreground">Ketersediaan Waktu Mingguan</h2>
+            <p class="text-sm text-muted-foreground">
+              Digunakan mesin pencocokan untuk menghitung sisa jam luang Anda di luar proyek aktif.
+            </p>
+          </div>
+
+          <form method="post" action="{% url 'talents:availability_update' %}" class="space-y-5">
+            {% csrf_token %}
+            {% if availability_form.non_field_errors %}
+            <div role="alert" class="rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-3 text-sm font-medium text-tertiary-press">
+              {{ availability_form.non_field_errors|join:", " }}
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <label for="{{ availability_form.weekly_available_hours.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Kapasitas Mingguan (0-40 jam)
+                </label>
+                <input
+                  id="{{ availability_form.weekly_available_hours.id_for_label }}"
+                  name="{{ availability_form.weekly_available_hours.html_name }}"
+                  type="number"
+                  min="0"
+                  max="40"
+                  value="{{ availability_form.weekly_available_hours.value|default:10 }}"
+                  class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 font-mono text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                {% if availability_form.weekly_available_hours.errors %}
+                <p role="alert" class="text-xs font-medium text-tertiary-press">{{ availability_form.weekly_available_hours.errors|join:", " }}</p>
+                {% endif %}
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="{{ availability_form.busy_notes.id_for_label }}" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Catatan Jadwal Sibuk
+                </label>
+                <input
+                  id="{{ availability_form.busy_notes.id_for_label }}"
+                  name="{{ availability_form.busy_notes.html_name }}"
+                  type="text"
+                  value="{{ availability_form.busy_notes.value|default:'' }}"
+                  placeholder="Mis. Kosong sore &amp; akhir pekan"
+                  class="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:bg-card focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                {% if availability_form.busy_notes.errors %}
+                <p role="alert" class="text-xs font-medium text-tertiary-press">{{ availability_form.busy_notes.errors|join:", " }}</p>
+                {% endif %}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Perbarui Ketersediaan
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <aside class="space-y-6 lg:col-span-5">
+        <div class="rounded-2xl border border-border bg-surface p-6 shadow-subtle">
+          <h2 class="font-heading text-lg font-semibold text-foreground">Ringkasan Kapasitas Minggu Ini</h2>
+          <div class="mt-4 grid grid-cols-3 gap-3">
+            <div class="rounded-xl border border-border bg-card p-3">
+              <p class="text-xs font-medium text-muted-foreground">Total</p>
+              <p class="mt-1 font-mono text-lg font-bold text-foreground">{{ profile.weekly_available_hours }}j</p>
+            </div>
+            <div class="rounded-xl border border-border bg-card p-3">
+              <p class="text-xs font-medium text-muted-foreground">Terkomitmen</p>
+              <p class="mt-1 font-mono text-lg font-bold text-accent">{{ committed_hours }}j</p>
+            </div>
+            <div class="rounded-xl border border-secondary/20 bg-secondary-tint p-3">
+              <p class="text-xs font-medium text-secondary-text">Sisa Luang</p>
+              <p class="mt-1 font-mono text-lg font-bold text-secondary-text">{{ remaining_hours }}j</p>
+            </div>
+          </div>
+        </div>
+
+        <section
+          class="rounded-2xl border border-border bg-surface p-6 shadow-subtle space-y-5"
+          x-data="{
+            pickSkill(event) {
+              const btn = event.target.closest('[data-skill-name]');
+              if (!btn) return;
+              this.$refs.skillInput.value = btn.dataset.skillName;
+              this.$refs.suggestions.innerHTML = '';
+              this.$refs.skillInput.focus();
+            }
+          }"
+        >
+          <div class="space-y-1">
+            <h2 class="font-heading text-xl font-semibold text-foreground">Matriks Keahlian</h2>
+            <p class="text-sm text-muted-foreground">
+              Ketik nama keahlian untuk mencari padanan kanonis atau tambahkan tag baru.
+            </p>
+          </div>
+
+          <form
+            method="post"
+            action="{% url 'talents:skill_add' %}"
+            hx-post="{% url 'talents:skill_add' %}"
+            hx-target="#skill-matrix"
+            hx-swap="outerHTML"
+            hx-indicator="#skill-add-loading"
+            class="space-y-4"
+          >
+            {% csrf_token %}
+            <div class="space-y-1.5">
+              <label for="id_skill_name" class="block cursor-pointer text-sm font-medium text-foreground">
+                Keahlian
+              </label>
+              <input
+                id="id_skill_name"
+                x-ref="skillInput"
+                name="skill_name"
+                type="text"
+                autocomplete="off"
+                value="{{ skill_form.skill_name.value|default:'' }}"
+                placeholder="Cari atau ketik mis. Python, Figma, Riset Kualitatif"
+                hx-get="{% url 'talents:skill_search' %}"
+                hx-trigger="keyup changed delay:200ms"
+                hx-target="#skill-suggestions"
+                hx-indicator="#skill-search-loading"
+                required
+                class="min-h-12 w-full rounded-xl border border-border bg-card px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+              >
+              <p id="skill-search-loading" class="htmx-indicator text-xs text-muted-foreground">Mencari keahlian...</p>
+              <div
+                id="skill-suggestions"
+                x-ref="suggestions"
+                @click="pickSkill($event)"
+                class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card empty:hidden"
+              ></div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <label for="id_category" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Kategori
+                </label>
+                <select
+                  id="id_category"
+                  name="category"
+                  class="min-h-12 w-full cursor-pointer rounded-xl border border-border bg-card px-3 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+                  {% for value, label in skill_form.fields.category.choices %}
+                  <option value="{{ value }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="id_proficiency" class="block cursor-pointer text-sm font-medium text-foreground">
+                  Kemahiran (1-5)
+                </label>
+                <input
+                  id="id_proficiency"
+                  name="proficiency"
+                  type="number"
+                  min="1"
+                  max="5"
+                  value="{{ skill_form.proficiency.value|default:3 }}"
+                  class="min-h-12 w-full rounded-xl border border-border bg-card px-4 font-mono text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+                >
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="id_proof_url" class="block cursor-pointer text-sm font-medium text-foreground">
+                Tautan Bukti Karya (Opsional)
+              </label>
+              <input
+                id="id_proof_url"
+                name="proof_url"
+                type="url"
+                value="{{ skill_form.proof_url.value|default:'' }}"
+                placeholder="https://github.com/username/proyek"
+                class="min-h-12 w-full rounded-xl border border-border bg-card px-4 text-sm text-foreground transition-colors hover:border-border-hover focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-ring"
+              >
+            </div>
+
+            <div class="flex items-center gap-3">
+              <button
+                type="submit"
+                class="cm-btn-sheen inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary shadow-subtle transition-colors hover:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Tambah Keahlian
+              </button>
+              <span id="skill-add-loading" class="htmx-indicator text-xs text-muted-foreground">Menyimpan...</span>
+            </div>
+          </form>
+
+          {% include "talents/partials/skill_matrix.html" %}
+        </section>
+      </aside>
+    </div>
+  </div>
 </section>
 {% endblock %}

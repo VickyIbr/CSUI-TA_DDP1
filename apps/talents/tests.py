@@ -178,3 +178,20 @@ class TalentsViewsTests(TestCase):
         self.assertEqual(profile.weekly_available_hours, 18)
         self.assertEqual(profile.busy_notes, 'Kosong sore hari')
 
+    def test_talents_and_account_templates_respect_ui_guards(self):
+        self.client.force_login(self.user)
+        edit_html = self.client.get(reverse('talents:profile_edit')).content.decode('utf-8')
+        account_html = self.client.get(reverse('accounts:profile')).content.decode('utf-8')
+
+        for html in (edit_html, account_html):
+            for forbidden in ('from-purple-', 'to-pink-', 'z-[9999]', '✨', 'text-[', '—'):
+                self.assertNotIn(forbidden, html)
+            self.assertIn('min-h-11', html)
+            self.assertIn('cursor-pointer', html)
+
+        self.assertIn('#skill-matrix', edit_html)
+        self.assertIn('id="skill-matrix"', edit_html)
+        self.assertIn('min-h-12', edit_html)
+        self.assertIn('Belum ada ulasan', account_html)
+
+

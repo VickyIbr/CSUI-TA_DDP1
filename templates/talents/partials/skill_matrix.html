@@ -1,17 +1,27 @@
-<div id="skill-matrix" class="space-y-2">
+<div id="skill-matrix" class="space-y-3">
   {% if skill_error %}
-  <div role="alert" class="text-sm text-red-700">{{ skill_error }}</div>
+  <div role="alert" class="rounded-xl border border-tertiary/30 bg-tertiary-tint px-4 py-3 text-sm font-medium text-tertiary-press">
+    {{ skill_error }}
+  </div>
   {% endif %}
+
   {% if user_skills %}
-  <ul class="space-y-2">
+  <ul class="flex flex-wrap gap-2">
     {% for user_skill in user_skills %}
-    <li class="flex items-center justify-between gap-2 rounded border p-3">
-      <div>
-        <strong>{{ user_skill.skill.name }}</strong>
-        <span>Level {{ user_skill.proficiency }}/5</span>
-        {% if user_skill.proof_url %}
-        <a href="{{ user_skill.proof_url }}" target="_blank" rel="noopener noreferrer">Bukti</a>
-        {% endif %}
+    <li class="flex min-w-0 max-w-full items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 shadow-subtle">
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-semibold text-card-foreground">{{ user_skill.skill.name }}</p>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span class="font-mono font-medium text-secondary-text">Lv {{ user_skill.proficiency }}/5</span>
+          {% if user_skill.proof_url %}
+          <a
+            href="{{ user_skill.proof_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="cursor-pointer font-medium text-secondary-text underline hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >Bukti</a>
+          {% endif %}
+        </div>
       </div>
       <form
         method="post"
@@ -21,12 +31,20 @@
         hx-swap="outerHTML"
       >
         {% csrf_token %}
-        <button type="submit" class="min-h-11 px-3 py-1 text-sm">Hapus</button>
+        <button
+          type="submit"
+          aria-label="Hapus keahlian {{ user_skill.skill.name }}"
+          class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border px-2.5 text-xs font-medium text-tertiary-press transition-colors hover:bg-tertiary-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Hapus
+        </button>
       </form>
     </li>
     {% endfor %}
   </ul>
   {% else %}
-  <p>Belum ada keahlian ditambahkan.</p>
+  <div class="rounded-xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
+    Belum ada keahlian ditambahkan. Gunakan kolom di atas untuk menambahkan keahlian pertama Anda.
+  </div>
   {% endif %}
 </div>
