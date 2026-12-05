@@ -1,0 +1,78 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="20 16 220 220"
+  width="240"
+  height="240"
+  role="img"
+  aria-label="CampuMatch"
+>
+  <defs>
+    <path
+      id="cm-logo-path"
+      pathLength="100"
+      d="M 160 40
+         C 130 34, 96 40, 74 60
+         C 54 78, 52 102, 52 128
+         L 52 176
+         C 52 202, 68 214, 96 214
+         L 102 214
+         Q 116 214 116 200
+         L 116 114
+         Q 116 102 123.9 111
+         L 152.1 143
+         Q 160 152 167.9 143
+         L 196.1 111
+         Q 204 102 204 114
+         L 204 214"
+    />
+
+    <linearGradient id="cm-logo-grad" x1="15%" y1="10%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="40%" stop-color="#FACC15" />
+      <stop offset="75%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+
+    <linearGradient id="cm-logo-dot-fade" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1" />
+    </linearGradient>
+
+    <mask id="cm-logo-halftone-mask">
+      <use
+        href="#cm-logo-path"
+        fill="none"
+        stroke="url(#cm-logo-dot-fade)"
+        stroke-width="21"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </mask>
+
+    <pattern id="cm-logo-dots" width="9" height="9" patternUnits="userSpaceOnUse">
+      <circle cx="2.25" cy="2.25" r="1.1" fill="#451A03" />
+      <circle cx="6.75" cy="6.75" r="1.1" fill="#451A03" />
+    </pattern>
+  </defs>
+
+  <use
+    href="#cm-logo-path"
+    fill="none"
+    stroke="url(#cm-logo-grad)"
+    stroke-width="21"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <rect
+    x="20"
+    y="16"
+    width="220"
+    height="220"
+    fill="url(#cm-logo-dots)"
+    mask="url(#cm-logo-halftone-mask)"
+    opacity="0.22"
+    pointer-events="none"
+  />
+</svg>

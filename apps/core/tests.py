@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -15,6 +16,8 @@ from apps.accounts.cas import CasUser
 from apps.accounts.org_mapper import map_org_code
 from apps.accounts.services import sync_sso_user
 from apps.execution.models import Milestone
+from apps.portfolio.models import PortfolioMode, PortfolioPage
+from apps.portfolio.sanitizer import PORTFOLIO_CSP
 from apps.projects.models import (
     Project,
     ProjectApplication,
@@ -437,4 +440,109 @@ class CampuMatchEndToEndFlowTests(TestCase):
             self.assertIsNone(bad_hover_pair.search(html))
             self.assertIn('min-h-11', html)
             self.assertIn('cursor-pointer', html)
+
+
+class LogoIntegrationTests(TestCase):
+    @override_settings(DEBUG=True, SSO_UI_DEV_LOGIN=True)
+    def test_favicon_static_asset_exists_and_is_linked_on_public_and_auth_routes(self):
+        svg_path = settings.BASE_DIR / 'static' / 'images' / 'campumatch-logo.svg'
+        self.assertTrue(svg_path.is_file())
+        svg_text = svg_path.read_text(encoding='utf-8')
+        self.assertIn('aria-label="CampuMatch"', svg_text)
+        self.assertNotIn('Campus Match', svg_text)
+        self.assertNotIn('<style', svg_text)
+
+        user = sync_sso_user(
+            CasUser(
+                username='logo.user',
+                nama='Logo User',
+                npm='2406100001',
+                role='mahasiswa',
+                kd_org='01.00.12.01',
+                org=map_org_code('01.00.12.01'),
+            )
+        )
+        user.profile.slug = 'logo_user'
+        user.profile.save(update_fields=['slug'])
+
+        expected_icon_link = '<link rel="icon" type="image/svg+xml" href="/static/images/campumatch-logo.svg">'
+
+        for route in (
+            reverse('core:landing'),
+            reverse('accounts:dev_login'),
+            reverse('public_profile', args=['logo_user']),
+        ):
+            res = self.client.get(route)
+            self.assertEqual(res.status_code, 200)
+            self.assertIn(expected_icon_link, res.content.decode('utf-8'))
+
+        self.client.force_login(user)
+        profile_res = self.client.get(reverse('accounts:profile'))
+        self.assertEqual(profile_res.status_code, 200)
+        self.assertIn(expected_icon_link, profile_res.content.decode('utf-8'))
+
+    def test_navbar_and_footer_render_scoped_inline_svg_without_duplicate_ids(self):
+        response = self.client.get(reverse('core:landing'))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode('utf-8')
+
+        ids = re.findall(r'\bid="([^"]+)"', html)
+        self.assertEqual(len(ids), len(set(ids)))
+
+        for scoped_id in (
+            'cm-nav-path',
+            'cm-nav-grad',
+            'cm-nav-halftone-mask',
+            'cm-nav-dots',
+            'cm-footer-path',
+            'cm-footer-grad',
+            'cm-footer-halftone-mask',
+            'cm-footer-dots',
+        ):
+            self.assertIn(scoped_id, ids)
+
+        self.assertIn('width="28"', html)
+        self.assertIn('height="28"', html)
+        self.assertIn('width="32"', html)
+        self.assertIn('height="32"', html)
+        self.assertIn('aria-hidden="true"', html)
+        self.assertIn('hover:text-accent', html)
+        self.assertNotIn('hover:text-primary-press', html)
+        self.assertIsNone(re.search(r'<svg\b[^>]*>.*?<style\b', html, re.DOTALL))
+
+    def test_compiled_tailwind_includes_logo_trace_and_reduced_motion(self):
+        css_path = settings.BASE_DIR / 'static' / 'css' / 'tailwind.css'
+        self.assertTrue(css_path.is_file())
+        css_text = css_path.read_text(encoding='utf-8')
+        for token in ('.cm-brand-trigger', '.cm-logo-stroke', 'cm-trace', 'prefers-reduced-motion'):
+            self.assertIn(token, css_text)
+
+    def test_raw_portfolio_csp_and_isolation_unchanged(self):
+        user = sync_sso_user(
+            CasUser(
+                username='raw.logo',
+                nama='Raw Logo',
+                npm='2406100002',
+                role='mahasiswa',
+                kd_org='01.00.12.01',
+                org=map_org_code('01.00.12.01'),
+            )
+        )
+        user.profile.slug = 'raw_logo'
+        user.profile.save(update_fields=['slug'])
+        PortfolioPage.objects.create(
+            user=user,
+            mode=PortfolioMode.CUSTOM_HTML,
+            raw_html='<h1>Portofolio</h1>',
+            sanitized_html='<h1>Portofolio</h1>',
+        )
+
+        res = self.client.get(reverse('portfolio:raw', args=['raw_logo']))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res['Content-Security-Policy'], PORTFOLIO_CSP)
+        html = res.content.decode('utf-8')
+        self.assertNotIn('cm-nav-path', html)
+        self.assertNotIn('cm-footer-path', html)
+        self.assertNotIn('campumatch-logo.svg', html)
+
 
