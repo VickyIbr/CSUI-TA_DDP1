@@ -317,6 +317,33 @@
   transition-delay: 240ms;
 }
 
+.cm-logo {
+  overflow: visible;
+}
+
+.cm-logo-stroke {
+  transition: filter 250ms ease;
+}
+
+@keyframes cm-trace {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cm-logo:hover .cm-logo-stroke,
+  .cm-brand-trigger:hover .cm-logo-stroke,
+  .cm-brand-trigger:focus-visible .cm-logo-stroke {
+    filter: brightness(1.06);
+    stroke-dasharray: 100;
+    animation: cm-trace 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -327,7 +354,8 @@
   .cm-hero-mesh,
   .cm-cta-mesh,
   .cm-section-mesh-right,
-  .cm-section-mesh-left {
+  .cm-section-mesh-left,
+  .cm-logo-stroke {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
