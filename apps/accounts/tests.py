@@ -388,6 +388,9 @@ class SSOAuthViewsTests(TestCase):
         self.assertIn('Siti Aminah', html)
         self.assertIn('2406654321', html)
         self.assertIn('Sistem Informasi', html)
+        self.assertIn('Keluar', html)
+        self.assertNotIn('Keluar dari SSO UI', html)
+        self.assertNotIn('name="cas_logout"', html)
 
     @override_settings(DEBUG=False, SSO_UI_DEV_LOGIN=True)
     def test_dev_login_returns_404_when_debug_is_false(self):
